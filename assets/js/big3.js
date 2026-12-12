@@ -58,11 +58,11 @@
       '<article class="big3-card theme-' + s.key + (first ? " first" : "") + '" data-key="' + s.key + '" style="--d:' + delay + 'ms;--theme:' + s.color + '" tabindex="0" role="button" aria-label="' + esc(s.label) + ', rank ' + rank + '. Activate for aura burst.">' +
       '<div class="b3-banner">' +
       (d.banner ? '<img src="' + esc(d.banner) + '" alt="" loading="lazy" onerror="this.remove()">' : "") +
-      '<span class="b3-banner-grad"></span>' + (FX_IMG[s.key] || "") +
+      '<span class="b3-banner-grad"></span>' +
       '<img class="b3-logo" src="' + esc(s.logo) + '" alt="' + esc(s.label) + '" loading="lazy" onerror="var h=this.closest(\'.big3-card\').querySelector(\'.b3-name\');if(h)h.classList.remove(\'sr\');this.remove()">' +
       '<span class="b3-rank rank-' + rank + '">' + rank + "</span>" +
       "</div>" +
-      (s.key === "naruto" ? FX_SPIRAL : "") +
+      (FX_IMG[s.key] || (s.key === "naruto" ? FX_SPIRAL : "")) +
       medal +
       '<h3 class="b3-name sr">' + esc(s.label) + "</h3>" +
       '<div class="b3-big" style="color:' + s.color + '" data-count="' + metricVal(d, metric) + '" data-fmt="' + metric + '">0</div>' +
