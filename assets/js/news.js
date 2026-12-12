@@ -21,13 +21,27 @@
       return okS && (!query || hay.indexOf(query) > -1);
     });
   }
+  var THUMB_PH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h13v14H4z"/><path d="M17 8h3v11a1 1 0 0 1-1 1H5"/><path d="M7 9h7M7 13h7M7 17h4"/></svg>';
+  function thumbHTML(it) {
+    return it.img
+      ? '<img class="news-thumb" src="' + VT.esc(it.img) + '" alt="" loading="lazy" onerror="this.closest(\'.news-thumbwrap\').classList.add(\'noimg\');this.remove()">'
+      : '<span class="news-thumb-ph">' + THUMB_PH + "</span>";
+  }
+  function patchThumb(it) {
+    if (!it.img) return;
+    document.querySelectorAll(".news-item[data-link]").forEach(function (a) {
+      if (a.getAttribute("data-link") !== it.link) return;
+      var w = a.querySelector(".news-thumbwrap");
+      if (w) { w.classList.remove("noimg"); w.innerHTML = thumbHTML(it); }
+    });
+  }
   function rowHTML(it, i) {
     var fresh = it.ts && Date.now() - it.ts < 2 * 3600e3;
     var cats = (it.cats || []).slice(0, 2).map(function (c) {
       return '<span class="news-cat">' + VT.esc(c) + "</span>";
     }).join("");
-    return '<a class="news-item" href="' + VT.esc(it.link) + '" target="_blank" rel="noopener" style="animation-delay:' + Math.min(i * 45, 450) + 'ms">' +
-      '<span class="news-rank">' + (i + 1) + '</span><span class="news-main">' +
+    return '<a class="news-item" href="' + VT.esc(it.link) + '" data-link="' + VT.esc(it.link) + '" target="_blank" rel="noopener" style="animation-delay:' + Math.min(i * 45, 450) + 'ms">' +
+      '<span class="news-thumbwrap">' + thumbHTML(it) + '</span><span class="news-main">' +
       '<span class="news-title">' + VT.esc(it.title) + (fresh ? '<span class="news-fresh">NEW</span>' : "") + "</span>" +
       (it.snippet ? '<span class="news-snippet">' + VT.esc(it.snippet) + "</span>" : "") +
       '<span class="news-meta"><span class="news-src src-' + VT.esc(it.source) + '">' + VT.esc(SHORT[it.source] || it.sourceName || "") + "</span>" + cats +
@@ -63,6 +77,7 @@
       items = r.items || [];
       render();
       setUpdated(r.at || Date.now());
+      if (VT.enrichNewsImages) VT.enrichNewsImages(items, patchThumb).catch(function () {});
     }).catch(function () {
       render();
     }).then(function () {

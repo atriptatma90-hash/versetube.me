@@ -1401,16 +1401,97 @@ var VT = (function () {
         var cn = it.getElementsByTagName("category");
         for (var ci = 0; ci < cn.length && ci < 3; ci++) cats.push(cn[ci].textContent.trim());
         var ts = Date.parse(tx("pubDate") || tx("dc:date") || tx("date")) || 0;
-        out.push({ title: title, link: link, ts: ts, snippet: desc, cats: cats, source: feed.id, sourceName: feed.name });
+        var img = "";
+        try {
+          var enc = it.getElementsByTagName("enclosure")[0];
+          if (enc && enc.getAttribute("url") && /^image\//.test(enc.getAttribute("type") || "image/")) img = enc.getAttribute("url");
+          if (!img) { var mc = it.getElementsByTagName("media:content")[0]; if (mc && mc.getAttribute("url")) img = mc.getAttribute("url"); }
+          if (!img) { var mt = it.getElementsByTagName("media:thumbnail")[0]; if (mt && mt.getAttribute("url")) img = mt.getAttribute("url"); }
+          if (!img) {
+            var rawHtml = tx("content:encoded") + " " + tx("description");
+            var im = rawHtml.match(/<img[^>]+src=["']([^"']+)["']/i);
+            if (im) img = im[1];
+          }
+          if (img) img = img.replace(/&amp;/g, "&").trim();
+        } catch (e) {}
+        out.push({ title: title, link: link, ts: ts, snippet: desc, cats: cats, source: feed.id, sourceName: feed.name, img: img });
       }
     } catch (e) {}
     return out;
+  }
+  function newsImgCache() {
+    try { return JSON.parse(localStorage.getItem("vt:newsImgs") || "{}") || {}; } catch (e) { return {}; }
+  }
+  function saveNewsImgCache(c) {
+    try {
+      var keys = Object.keys(c);
+      if (keys.length > 400) { var keep = {}; keys.slice(-300).forEach(function (k) { keep[k] = c[k]; }); c = keep; }
+      localStorage.setItem("vt:newsImgs", JSON.stringify(c));
+    } catch (e) {}
+  }
+  function applyNewsImgs(items, c) {
+    c = c || newsImgCache();
+    (items || []).forEach(function (it) { if (!it.img && c[it.link]) it.img = c[it.link]; });
+    return items;
+  }
+  function ogImageFromHTML(html) {
+    var m = html.match(/<meta[^>]+property=["']og:image["'][^>]*>/i) || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+    var url = "";
+    if (m) {
+      var cm = m[0].match(/content=["']([^"']+)["']/i);
+      if (cm) url = cm[1];
+      else if (m[1]) url = m[1];
+    }
+    if (!url) {
+      var tm = html.match(/<meta[^>]+name=["']twitter:image["'][^>]*>/i);
+      if (tm) { var tc = tm[0].match(/content=["']([^"']+)["']/i); if (tc) url = tc[1]; }
+    }
+    return url ? url.replace(/&amp;/g, "&").trim() : "";
+  }
+  /* Fetch each article's og:image (best image) via vt-proxy; cached per link.
+     onOne(item) fires as each image resolves so pages can patch the DOM live. */
+  function enrichNewsImages(items, onOne) {
+    var cache = newsImgCache();
+    var queue = [];
+    (items || []).forEach(function (it) {
+      if (it.img) return;
+      if (cache[it.link]) { it.img = cache[it.link]; if (onOne) onOne(it); return; }
+      if (Object.prototype.hasOwnProperty.call(cache, it.link)) return; /* tried before, no image */
+      queue.push(it);
+    });
+    if (!queue.length) return Promise.resolve(items);
+    var cursor = 0;
+    function worker() {
+      var it = queue[cursor++];
+      if (!it) return Promise.resolve();
+      var url = "https://vt-proxy-xi.vercel.app/api/proxy?url=" + encodeURIComponent(it.link);
+      var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 14000) : null;
+      return fetch(url, ctl ? { signal: ctl.signal } : undefined).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.text();
+      }).then(function (html) {
+        var img = ogImageFromHTML(html);
+        cache[it.link] = img;
+        saveNewsImgCache(cache);
+        if (img) { it.img = img; if (onOne) onOne(it); }
+      }).catch(function () {
+        cache[it.link] = "";
+        saveNewsImgCache(cache);
+      }).then(function () {
+        if (timer) clearTimeout(timer);
+        return worker();
+      });
+    }
+    var workers = [];
+    for (var w = 0; w < Math.min(5, queue.length); w++) workers.push(worker());
+    return Promise.all(workers).then(function () { return items; });
   }
   function fetchNews(force) {
     var cache = null;
     try { cache = JSON.parse(localStorage.getItem("vt:newsCache") || "null"); } catch (e) {}
     if (!force && cache && cache.items && cache.items.length && Date.now() - cache.t < 15 * 60e3) {
-      return Promise.resolve({ items: cache.items, cached: true, at: cache.t });
+      return Promise.resolve({ items: applyNewsImgs(cache.items), cached: true, at: cache.t });
     }
     var jobs = NEWS_FEEDS.map(function (f) {
       var url = "https://vt-proxy-xi.vercel.app/api/proxy?url=" + encodeURIComponent(f.url);
@@ -1431,6 +1512,7 @@ var VT = (function () {
       });
       merged.sort(function (a, b) { return b.ts - a.ts; });
       merged = merged.slice(0, 60);
+      applyNewsImgs(merged);
       if (merged.length) {
         try { localStorage.setItem("vt:newsCache", JSON.stringify({ t: Date.now(), items: merged })); } catch (e) {}
       }
@@ -1725,6 +1807,17 @@ var VT = (function () {
     var pref = "off";
     try { pref = localStorage.getItem("vt-bgm") || "off"; } catch (e) {}
     if (pref === "on") au.play().then(syncBtn).catch(function () { syncBtn(); });
+    try {
+      VT._bgm = {
+        tracks: TRACKS,
+        audio: au,
+        getIndex: function () { return idx; },
+        toggle: function () { setPlaying(au.paused); },
+        next: function () { applyTrack(idx + 1, true); try { localStorage.setItem("vt-bgm", "on"); } catch (e) {} },
+        prev: function () { applyTrack(idx - 1, true); try { localStorage.setItem("vt-bgm", "on"); } catch (e) {} },
+        playTrack: function (i) { applyTrack(i, true); try { localStorage.setItem("vt-bgm", "on"); } catch (e) {} }
+      };
+    } catch (e) {}
   }
   /* ---- live chat panel (ambient global chat, Re:Anime-style) ---- */
   function initChat() {
@@ -1748,23 +1841,23 @@ var VT = (function () {
       '<button type="button" class="chat-iconbtn" id="chatClose" title="Close" aria-label="Close chat">\u00d7</button>' +
       "</span></div>" +
       '<div class="chat-music"><div class="chat-music-row">' +
-      '<img class="chat-music-art" id="chatMusicArt" alt="">' +
-      '<div class="chat-music-txt"><strong id="chatTrackTitle">VerseTube Radio</strong><span id="chatTrackArtist">Lofi beats to watch anime to</span></div>' +
-      '<span class="chat-music-time" id="chatTrackTime">0:00</span>' +
-      '<span class="chat-eq" id="chatEq"><i></i><i></i><i></i><i></i></span>' +
-      '<button type="button" class="chat-music-btn" id="chatShuffle" title="Next track" aria-label="Next track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M21 3l-7.5 7.5M8 21H3v-5M3 21l7.5-7.5M16 21h5v-5M21 21l-7-7M21 3l-7 7"/></svg></button>' +
-      '<button type="button" class="chat-music-btn play" id="chatPlay" aria-label="Pause radio">\u275A\u275A</button>' +
+      '<img class="chat-music-art" id="chatMusicArt" src="/logo.png" alt="VerseTube" onerror="this.remove()">' +
+      '<div class="chat-music-txt"><strong id="chatTrackTitle">Coffee Lofi - Chill Lofi Ambient</strong><span id="chatTrackArtist">Lofi_Music_Library \u00b7 Pixabay</span></div>' +
+      '<span class="chat-music-time" id="chatTrackTime">0:00 / --:--</span>' +
+      '<span class="chat-eq paused" id="chatEq"><i></i><i></i><i></i><i></i></span>' +
+      '<button type="button" class="chat-music-btn" id="chatShuffle" title="Next BGM track" aria-label="Next BGM track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M21 3l-7.5 7.5M8 21H3v-5M3 21l7.5-7.5M16 21h5v-5M21 21l-7-7M21 3l-7 7"/></svg></button>' +
+      '<button type="button" class="chat-music-btn play" id="chatPlay" aria-label="Play radio"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>' +
       '</div><div class="chat-music-bar"><i id="chatMusicFill"></i></div></div>' +
       '<div class="chat-msgs" id="chatMsgs"></div>' +
       '<form class="chat-inputrow" id="chatForm"><button type="button" class="chat-help" id="chatHelp" title="Chat help" aria-label="Chat help">?</button>' +
-      '<input class="chat-input" id="chatInput" placeholder="Sign in to chat" autocomplete="off" maxlength="240">' +
+      '<input class="chat-input" id="chatInput" placeholder="Message GLOBAL\u2026" autocomplete="off" maxlength="240">' +
       '<button type="submit" class="chat-send" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>';
     document.body.appendChild(panel);
     var ticker = document.createElement("button");
     ticker.type = "button";
     ticker.className = "chat-ticker";
     ticker.setAttribute("aria-label", "Open live chat");
-    ticker.innerHTML = '<span class="chat-ticker-dot"></span><span class="chat-ticker-name">GLOBAL</span><span class="chat-ticker-text">live chat</span><span class="chat-ticker-count">117,369 here</span>';
+    ticker.innerHTML = '<span class="chat-ticker-dot"></span><span class="chat-ticker-name">GLOBAL</span><span class="chat-ticker-text">live chat</span><span class="chat-ticker-count">1,284 here</span>';
     document.body.appendChild(ticker);
     var tickName = ticker.querySelector(".chat-ticker-name");
     var tickText = ticker.querySelector(".chat-ticker-text");
@@ -1845,7 +1938,7 @@ var VT = (function () {
     var CHAT_TEMPLATES = [
       "that {a} episode genuinely carried my whole week",
       "rewatching {a} at 2am was a mistake, now I cannot sleep",
-      "[spoiler] {c} is coming back next arc, mark my words [/spoiler]",
+      "calling it now: [spoiler]{c} returns next arc[/spoiler] watch",
       "hot take: {c} solos their verse and it is not close",
       "the soundtrack in {a} deserves its own playlist honestly",
       "{a} animation this week was actually insane",
@@ -1858,7 +1951,7 @@ var VT = (function () {
       "soundtrack in {a} ep {e} lives in my head rent free",
       "unpopular opinion: {a} is top 3 of this season",
       "the studio cooked so hard on {a} this week",
-      "[spoiler] nobody talk about the ending yet [/spoiler] I need a minute",
+      "no ending talk pls [spoiler]I am 2 eps behind[/spoiler] need a minute",
       "{c} character development is actually elite writing",
       "watching {a} weekly is torture, give me all episodes now",
       "the comedy in {a} always sneaks up on me",
@@ -1866,11 +1959,27 @@ var VT = (function () {
       "that {c} entrance lived rent free in my head all day",
       "episode {e} felt like a movie, the budget went crazy",
       "manga readers acting smug rn, we waited years for this {a} scene",
-      "{c} vs the whole verse next episode, who is winning"
+      "{c} vs the whole verse next episode, who is winning",
+      "sub or dub for {a}? I keep switching every season",
+      "anyone else rewatching {a} from ep 1 just to feel something",
+      "the {a} opening song has no business going this hard",
+      "manga {a} readers, how far ahead are we talking?",
+      "{c} deserved better writing this arc ngl",
+      "binged all of {a} in one weekend, zero regrets, zero sleep",
+      "that one {a} filler ep everyone defends... I still skip it",
+      "who is carrying {a} this season for you? mine is {c}",
+      "the artstyle consistency in {a} is actually impressive",
+      "finally caught up on {a}, now the weekly wait hurts",
+      "{a} power scaling makes no sense and I love it anyway",
+      "put {a} on the watchlist with me, you will thank me later",
+      "that cliffhanger in ep {e} should be illegal",
+      "OST of {a} in my playlist on loop since yesterday",
+      "controversial: {a} mid arc > {a} final arc so far",
+      "streaming {a} while doing literally anything else rn"
     ];
     var CHAT_REPLIES = [
       "this. exactly this.",
-      "hard agree, {c} carried that whole arc",
+      "hard agree, that carried the whole arc",
       "finally someone said it",
       "real. I was thinking the same thing",
       "counterpoint: the manga version hits even harder",
@@ -1881,7 +1990,8 @@ var VT = (function () {
     ];
     var usedChatTexts = {}, lastChatUser = "", lastChatText = "", recentChat = [];
     function fillTpl(t) {
-      return t.replace("{a}", chatPick(CHAT_ANIME)).replace("{c}", chatPick(CHAT_CHARS)).replace("{e}", String(1 + Math.floor(Math.random() * 24)));
+      var a = chatPick(CHAT_ANIME), c = chatPick(CHAT_CHARS), e = String(1 + Math.floor(Math.random() * 24));
+      return t.replace(/\{a\}/g, a).replace(/\{c\}/g, c).replace(/\{e\}/g, e);
     }
     function makeAmbientMessage(wantReply) {
       var u = null, guard = 0, text = "";
@@ -1920,21 +2030,7 @@ var VT = (function () {
       if (recentChat.length > 8) recentChat.shift();
       return m;
     }
-    var POOL = [
-      { n: "TitanSlayer99", c: "#38bdf8", seed: "Titan", badge: "\u2605", t: "that last episode cliffhanger tho \uD83D\uDE2D" },
-      { n: "KozukiFan", c: "#a3e635", seed: "Kozuki", t: "Gear 5 reveal still gives me chills every single rewatch" },
-      { n: "MakiZenith", c: "#f472b6", seed: "Maki", t: "[spoiler] nobody talk about the death scene yet [/spoiler] I cried for an hour" },
-      { n: "PierrotEnjoyer", c: "#fb923c", seed: "Pierrot", reply: { n: "KozukiFan", t: "Gear 5 reveal still gives me chills" }, t: "real. the drums of liberation go hard" },
-      { n: "WaifuWarrior", c: "#facc15", seed: "Waifu", gold: true, t: "OP with 1100 episodes and still peak fiction" },
-      { n: "ShinobiNoMono", c: "#a78bfa", seed: "Shinobi", t: "who wins, Goku or Gojo? wrong answers only" },
-      { n: "CloudGremlin", c: "#4ade80", seed: "Cloud", t: "the animation in this week's ep was actually insane" },
-      { n: "RamenIchiraku", c: "#fda4af", seed: "Ramen", reply: { n: "ShinobiNoMono", t: "who wins, Goku or Gojo?" }, t: "Gojo clears and it is not even close" },
-      { n: "BladeOfEmber", c: "#7dd3fc", seed: "Blade", badge: "\u2605", t: "just finished the manga, the anime is finally catching up" },
-      { n: "NoCapNami", c: "#fbbf24", seed: "Nami", t: "peak fiction is back today, no spoilers please" },
-      { n: "KagebunshinKai", c: "#c084fc", seed: "Kai", t: "[spoiler] he comes back next chapter, trust [/spoiler]" },
-      { n: "SakuraStorm", c: "#f9a8d4", seed: "Sakura", t: "Tsunade walked so Sakura could sprint" },
-      { n: "VoidWalker07", c: "#94a3b8", seed: "Void", t: "soundtrack this season is unmatched fr" }
-    ];
+    
     for (var si = 0; si < 9; si++) {
       var sm = makeAmbientMessage(si === 4 || si === 7);
       sm.mins = 36 - si * 4;
@@ -1944,6 +2040,8 @@ var VT = (function () {
     try {
       var mineSaved = JSON.parse(localStorage.getItem("vt-chatmine") || "[]");
       mineSaved.forEach(function (m) { msgs.appendChild(msgEl(m)); });
+      var savedName = localStorage.getItem("vt-chatname");
+      if (savedName) input.placeholder = "Message as " + savedName + "\u2026";
     } catch (e) {}
     msgs.scrollTop = msgs.scrollHeight;
     function scheduleNext() {
@@ -1981,50 +2079,64 @@ var VT = (function () {
       }, 3800 + Math.random() * 5200);
     }
     scheduleNext();
-    var online = 117369;
+    var online = 1284;
     setInterval(function () {
-      online = Math.max(900, online + Math.floor(Math.random() * 61) - 30);
+      online = Math.max(900, Math.min(2400, online + Math.floor(Math.random() * 25) - 12));
       countEl.textContent = online.toLocaleString() + " here";
       if (tickCount) tickCount.textContent = online.toLocaleString() + " here";
     }, 5000);
     countEl.textContent = online.toLocaleString() + " here";
-    /* music bar */
-    var tracks = [
-      { t: "Lofi Beats to Watch Anime To", a: "VerseTube Radio" },
-      { t: "Midnight AMV Mix", a: "VerseTube Radio" },
-      { t: "Rainy Konoha Lo-fi", a: "VerseTube Radio" }
-    ];
-    var trackIdx = 0, playing = true, trackPos = 0, trackDur = 213;
-    var artEl = panel.querySelector("#chatMusicArt");
+    /* music bar — wired to the real BGM audio element (same player as the topbar note) */
     var titleEl = panel.querySelector("#chatTrackTitle");
     var artistEl = panel.querySelector("#chatTrackArtist");
     var timeEl2 = panel.querySelector("#chatTrackTime");
     var fillEl = panel.querySelector("#chatMusicFill");
     var eqEl = panel.querySelector("#chatEq");
     var playBtn = panel.querySelector("#chatPlay");
-    function setTrack(i) {
-      trackIdx = (i + tracks.length) % tracks.length;
-      trackPos = 0;
-      titleEl.textContent = tracks[trackIdx].t;
-      artistEl.textContent = tracks[trackIdx].a;
-      var v = (window.VIDEOS || [])[trackIdx];
-      artEl.src = (v && v.thumb) || "/logo.png";
+    var PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+    var PAUSE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+    function fmtTrackTime(s) {
+      if (!isFinite(s) || s < 0) s = 0;
+      s = Math.floor(s);
+      return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
     }
-    setTrack(0);
-    setInterval(function () {
-      if (!playing) return;
-      trackPos++;
-      if (trackPos >= trackDur) { setTrack(trackIdx + 1); return; }
-      timeEl2.textContent = Math.floor(trackPos / 60) + ":" + ("0" + (trackPos % 60)).slice(-2);
-      fillEl.style.width = (trackPos / trackDur * 100) + "%";
-    }, 1000);
+    function bgmCtl() {
+      try { return VT._bgm || null; } catch (e) { return null; }
+    }
+    function syncChatMusic() {
+      var bgm = bgmCtl();
+      if (!bgm || !bgm.audio) return;
+      var tr = bgm.tracks[bgm.getIndex()];
+      if (tr) {
+        titleEl.textContent = tr.t;
+        artistEl.textContent = tr.a + " \u00b7 Pixabay";
+      }
+      var au2 = bgm.audio;
+      var cur = au2.currentTime || 0, dur = au2.duration || 0;
+      timeEl2.textContent = fmtTrackTime(cur) + " / " + (dur ? fmtTrackTime(dur) : "--:--");
+      fillEl.style.width = (dur ? Math.min(100, cur / dur * 100) : 0) + "%";
+      var isPlaying = !au2.paused;
+      playBtn.innerHTML = isPlaying ? PAUSE_SVG : PLAY_SVG;
+      playBtn.setAttribute("aria-label", isPlaying ? "Pause radio" : "Play radio");
+      eqEl.classList.toggle("paused", !isPlaying);
+    }
+    var bgm0 = bgmCtl();
+    if (bgm0 && bgm0.audio) {
+      bgm0.audio.addEventListener("timeupdate", syncChatMusic);
+      bgm0.audio.addEventListener("loadedmetadata", syncChatMusic);
+      bgm0.audio.addEventListener("play", syncChatMusic);
+      bgm0.audio.addEventListener("pause", syncChatMusic);
+    }
     playBtn.addEventListener("click", function () {
-      playing = !playing;
-      playBtn.textContent = playing ? "\u275A\u275A" : "\u25B6";
-      playBtn.setAttribute("aria-label", playing ? "Pause radio" : "Play radio");
-      eqEl.classList.toggle("paused", !playing);
+      var b = bgmCtl();
+      if (b) { b.toggle(); setTimeout(syncChatMusic, 350); }
     });
-    panel.querySelector("#chatShuffle").addEventListener("click", function () { setTrack(trackIdx + 1); });
+    panel.querySelector("#chatShuffle").addEventListener("click", function () {
+      var b = bgmCtl();
+      if (b) { b.next(); setTimeout(syncChatMusic, 350); }
+    });
+    syncChatMusic();
+    setInterval(syncChatMusic, 1000);
     /* panel controls */
     function closePanel() { panel.classList.remove("open"); }
     panel.querySelector("#chatClose").addEventListener("click", closePanel);
@@ -2061,6 +2173,7 @@ var VT = (function () {
       if (!name) {
         name = "Guest-" + Math.floor(1000 + Math.random() * 9000);
         try { localStorage.setItem("vt-chatname", name); } catch (err) {}
+        input.placeholder = "Message as " + name + "\u2026";
         toast("Posting as " + name);
       }
       var mine = { n: name, c: "#a3e635", seed: name, t: v, mins: 0 };
@@ -2220,7 +2333,7 @@ var VT = (function () {
     }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initWinter);
-  else initWinter();
+  else setTimeout(initWinter, 0); /* after the VT assignment below completes */
 
   /* ---------- nav active state + footer year ---------- */
   function initNav(page) {
@@ -2252,6 +2365,6 @@ var VT = (function () {
     openDetail: openDetail, initDialog: initDialog, Player: Player, initNav: initNav, setArt: setArt,
     thumbFail: thumbFail, openCharacter: openCharacter, charName: charName, wikiText: wikiText, _detailChars: [],
     heroesCharacter: heroesCharacter, enrichCharacterFile: enrichCharacterFile, injectCharFile: injectCharFile,
-    fetchNews: fetchNews, NEWS_FEEDS: NEWS_FEEDS
+    fetchNews: fetchNews, NEWS_FEEDS: NEWS_FEEDS, enrichNewsImages: enrichNewsImages
   };
 })();
