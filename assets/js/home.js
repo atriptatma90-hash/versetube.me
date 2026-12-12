@@ -213,6 +213,13 @@
       paused = p;
       intro.classList.toggle("spot-paused", p);
     }
+    function syncOverHero() {
+      var r = intro.getBoundingClientRect();
+      document.body.classList.toggle("over-hero", r.bottom > 90);
+    }
+    window.addEventListener("scroll", syncOverHero, { passive: true });
+    window.addEventListener("resize", syncOverHero);
+    syncOverHero();
     intro.addEventListener("pointerenter", function () { setPaused(true); });
     intro.addEventListener("pointerleave", function () { setPaused(false); });
     intro.addEventListener("focusin", function () { setPaused(true); });

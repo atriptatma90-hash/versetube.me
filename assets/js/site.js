@@ -760,7 +760,7 @@ var VT = (function () {
     var wire = [];
     for (var x = 0; x < W; x++) {
       var t = (x % 60) / 60;
-      wire.push([x, 1 + Math.round(2 * Math.sin(Math.PI * t)), 1, 1]);
+      wire.push([x, 1 + Math.round(4 * Math.sin(Math.PI * t)), 1, 1]);
     }
     var out = '<svg width="' + widthCss + '" height="24" viewBox="0 0 ' + W + ' 12" preserveAspectRatio="none" shape-rendering="crispEdges" focusable="false" aria-hidden="true">';
     out += '<path fill="#35945e" d="' + pxRects(wire) + '"/>';
@@ -769,7 +769,7 @@ var VT = (function () {
       var pair = COLORS[bi % COLORS.length];
       var dur = (2.7 + rnd() * 2.9).toFixed(2);
       var delay = (rnd() * parseFloat(dur)).toFixed(2);
-      var ty = 3 + (bi % 2);
+      var ty = 4 + (bi % 2);
       var outer = OUTER.map(function (c) { return [bx + c[0], ty + c[1], 1, 1]; });
       var inner = INNER.map(function (c) { return [bx + c[0], ty + c[1], 1, 1]; });
       var socket = [[bx + 3, ty - 1, 2, 1]];
