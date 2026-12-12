@@ -842,6 +842,13 @@ var VT = (function () {
       kh.addEventListener("click", function () {
         if (document.body.classList.contains("re-blue")) setLayoutMode("re-green");
         else if (document.body.classList.contains("re-mode")) setLayoutMode("re-blue");
+        else {
+          var blue = !document.body.classList.contains("ice-blue");
+          document.body.classList.toggle("ice-blue", blue);
+          document.body.classList.toggle("ice-green", !blue);
+          try { localStorage.setItem("vt-ice", blue ? "blue" : "green"); } catch (e) {}
+          toast(blue ? "Ice blue" : "Ice green");
+        }
       });
       searchInp.parentNode.insertBefore(kh, searchInp.nextSibling);
     }
@@ -1928,6 +1935,11 @@ var VT = (function () {
     try { storedLayout = localStorage.getItem("vt-layout") || "std"; } catch (e) {}
     var initLayout = layoutParam ? layoutParam[1] : storedLayout;
     if (initLayout === "re") initLayout = "re-green";
+    var iceParam = /[?&]ice=(blue|green)/.exec(location.search);
+    var iceMode = iceParam ? iceParam[1] : "green";
+    if (!iceParam) { try { iceMode = localStorage.getItem("vt-ice") || "green"; } catch (e) {} }
+    document.body.classList.toggle("ice-blue", iceMode === "blue");
+    document.body.classList.toggle("ice-green", iceMode !== "blue");
     setLayoutMode(initLayout, true);
     document.addEventListener("keydown", function (e) {
       if ((e.metaKey || e.ctrlKey) && (e.key === "s" || e.key === "S")) {
