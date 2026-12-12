@@ -1555,7 +1555,12 @@ var VT = (function () {
     caret.setAttribute("aria-label", "Music options");
     var pop = document.createElement("span");
     pop.className = "bgm-pop";
-    pop.innerHTML = '<span class="bgm-pop-row"><label>Volume</label><input type="range" class="bgm-vol" min="0" max="100" step="1" value="' + vol + '"></span>' +
+    pop.innerHTML = '<span class="bgm-pop-head">' +
+      '<button type="button" class="bgm-nav bgm-prev" aria-label="Previous track"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>' +
+      '<span class="bgm-now"><strong>' + esc(TRACKS[idx].t) + '</strong><span>' + esc(TRACKS[idx].a) + ' \u00b7 Pixabay</span></span>' +
+      '<button type="button" class="bgm-nav bgm-next" aria-label="Next track"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>' +
+      '</span>' +
+      '<span class="bgm-pop-row"><label>Volume</label><input type="range" class="bgm-vol" min="0" max="100" step="1" value="' + vol + '"></span>' +
       TRACKS.map(function (t, i) {
         return '<button type="button" class="bgm-track' + (i === idx ? " on" : "") + '" data-i="' + i + '">' + esc(t.t) + "<small>" + esc(t.a) + " \u00b7 Pixabay</small></button>";
       }).join("");
@@ -1575,6 +1580,9 @@ var VT = (function () {
       au.src = TRACKS[idx].src;
       try { localStorage.setItem("vt-bgm-track", String(idx)); } catch (e) {}
       pop.querySelectorAll(".bgm-track").forEach(function (b, bi) { b.classList.toggle("on", bi === idx); });
+      var nowT = pop.querySelector(".bgm-now strong"), nowA = pop.querySelector(".bgm-now span");
+      if (nowT) nowT.textContent = TRACKS[idx].t;
+      if (nowA) nowA.textContent = TRACKS[idx].a + " \u00b7 Pixabay";
       syncBtn();
       if (autoplay) au.play().then(syncBtn).catch(function () { syncBtn(); });
     }
@@ -1609,6 +1617,14 @@ var VT = (function () {
       vol = parseInt(slider.value, 10) || 0;
       au.volume = vol / 100;
       try { localStorage.setItem("vt-bgm-vol", String(vol)); } catch (e) {}
+    });
+    pop.querySelector(".bgm-prev").addEventListener("click", function () {
+      applyTrack(idx - 1, true);
+      try { localStorage.setItem("vt-bgm", "on"); } catch (e) {}
+    });
+    pop.querySelector(".bgm-next").addEventListener("click", function () {
+      applyTrack(idx + 1, true);
+      try { localStorage.setItem("vt-bgm", "on"); } catch (e) {}
     });
     pop.querySelectorAll(".bgm-track").forEach(function (b) {
       b.addEventListener("click", function () {
