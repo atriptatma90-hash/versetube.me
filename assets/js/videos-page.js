@@ -57,7 +57,7 @@
     });
     var top = document.getElementById("topSearch");
     if (top) top.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" && top.value.trim()) location.href = "/characters.html?q=" + encodeURIComponent(top.value.trim());
+      if (e.key === "Enter" && top.value.trim()) location.href = "/characters?q=" + encodeURIComponent(top.value.trim());
     });
     window.addEventListener("vt:videos", render);
     render();

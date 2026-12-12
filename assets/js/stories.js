@@ -72,7 +72,7 @@
     if (s) s.addEventListener("input", function () { query = s.value.trim().toLowerCase(); render(); });
     var top = document.getElementById("topSearch");
     if (top) top.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" && top.value.trim()) location.href = "/characters.html?q=" + encodeURIComponent(top.value.trim());
+      if (e.key === "Enter" && top.value.trim()) location.href = "/characters?q=" + encodeURIComponent(top.value.trim());
     });
     render();
   });

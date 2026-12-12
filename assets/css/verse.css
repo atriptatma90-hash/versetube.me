@@ -154,7 +154,7 @@ select,input[type="text"],textarea{background-color:var(--soft);border:1px solid
 .short-card .title{font-size:13px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .short-card .meta{font-size:11px;color:var(--faint);margin-top:2px}
 /* ---- detail dialog ---- */
-dialog{border:1px solid var(--border);padding:0;border-radius:16px;background:var(--surface);color:var(--text);width:min(1080px,calc(100vw - 24px));height:min(94vh,980px);max-height:96vh;box-shadow:0 24px 100px #0009;overflow:hidden}
+dialog{border:1px solid var(--border);padding:0;border-radius:16px;background:var(--surface);color:var(--text);width:min(1080px,calc(100vw - 24px));height:min(94dvh,980px);max-height:96dvh;box-shadow:0 24px 100px #0009;overflow:hidden}
 dialog::backdrop{background:#0009}
 .detail-shell{display:flex;flex-direction:column;max-height:96vh;height:100%}
 .detail-shell>*{flex:none}
@@ -408,7 +408,8 @@ body.over-hero .brand img{box-shadow:none;border-radius:0;background:transparent
   .media-card:hover .card-art img.vt-img.on{transform:scale(1.06)}
 }
 @media(max-width:620px){
-  dialog{width:100vw;max-width:100vw;height:94vh;margin:auto 0 0 0;border-radius:24px 24px 0 0;border-bottom:0}
+  dialog{width:100vw;max-width:100vw;height:94dvh;margin:auto 0 0 0;border-radius:24px 24px 0 0;border-bottom:0}
+  .detail-tabs{gap:18px;padding:0 16px}
   .detail-shell::before{content:"";display:block;width:40px;height:4px;border-radius:99px;background:var(--input-border);margin:10px auto 0;flex:none}
 }
 /* ---- home rows: cinejoy-style poster shelves ---- */
@@ -829,6 +830,15 @@ html,body{overflow-x:clip}
   .chat-ticker-name{font-weight:800;flex:none;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .chat-ticker-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#a1a1aa}
   .chat-ticker-count{color:#71717a;flex:none;font-variant-numeric:tabular-nums}
+}
+@media(max-width:360px){
+  body .brand .vr-logo-re{font-size:10px}
+  body .brand .vr-logo-tube{font-size:12px}
+  .vt-burger{width:34px;height:34px}
+  .topbar{gap:4px}
+  .topbar-actions{gap:4px}
+  .mobile-pill-nav .nav-button{font-size:8px;letter-spacing:0}
+  body .intro.has-spot,body.re-mode .intro.has-spot{min-height:68vh}
 }
 /* ---- ice accent toggle (Cinejoy blue/green; Re:Anime uses re-green/re-blue) ---- */
 body.ice-green:not(.re-mode){--accent:#a3e635;--accent-soft:#1d2b08;--primary:#16a34a;--primary-hover:#15803d}

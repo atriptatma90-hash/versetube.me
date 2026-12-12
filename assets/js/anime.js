@@ -219,7 +219,7 @@
     });
     var top = document.getElementById("topSearch");
     if (top) top.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" && top.value.trim()) location.href = "/characters.html?q=" + encodeURIComponent(top.value.trim());
+      if (e.key === "Enter" && top.value.trim()) location.href = "/characters?q=" + encodeURIComponent(top.value.trim());
     });
     var db = document.getElementById("detailBody");
     if (db) db.addEventListener("click", function (e) {
@@ -231,7 +231,7 @@
     });
     render();
 
-    // deep link: /anime.html?s=<id|title>
+    // deep link: /anime?s=<id|title>
     var sm = /[?&]s=([^&#]*)/.exec(location.search);
     if (sm) {
       var want = decodeURIComponent(sm[1]);

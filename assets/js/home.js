@@ -31,7 +31,7 @@
     layer.setAttribute("aria-hidden", "true");
     var cap = document.createElement("a");
     cap.className = "spot-cap";
-    cap.href = "/anime.html";
+    cap.href = "/anime";
     var dots = document.createElement("div");
     dots.className = "spot-dots";
     function logoKind(title) {
@@ -173,7 +173,7 @@
       var a = slides[idx];
       var t = a.title ? (a.title.english || a.title.romaji) : "";
       cap.textContent = "Now trending: " + t + " \u2192";
-      cap.href = "/anime.html?s=" + a.id;
+      cap.href = "/anime?s=" + a.id;
       cap.classList.remove("pop");
       void cap.offsetWidth;
       cap.classList.add("pop");
@@ -184,7 +184,7 @@
         (a.seasonYear ? '<span class="spot-badge yr">' + a.seasonYear + "</span>" : "") +
         "</div>";
       var syn = a.description ? VT.wikiText(a.description, 320) : "";
-      var detailUrl = "/anime.html?s=" + a.id;
+      var detailUrl = "/anime?s=" + a.id;
       var hasTrailer = !!(a.trailer && a.trailer.id && (a.trailer.site || "").toUpperCase() === "YOUTUBE");
       var trailerUrl = hasTrailer ? "https://www.youtube.com/watch?v=" + encodeURIComponent(a.trailer.id) : detailUrl;
       var actions = '<div class="spot-actions">' +
@@ -287,11 +287,11 @@
     }
     VT.anilistBrowse({ sort: ["POPULARITY_DESC"] }).then(function (r) {
       if (!r.list.length) throw new Error("empty");
-      paint(r.list.slice(0, 8), function (m) { location.href = "/anime.html?s=" + m.id; });
+      paint(r.list.slice(0, 8), function (m) { location.href = "/anime?s=" + m.id; });
       initSpotlight(r.list.slice(0, 8));
     }).catch(function () {
       var list = (VT_DATA.ANIME || []).slice(0, 4);
-      paint(list, function (a) { location.href = "/anime.html?s=" + encodeURIComponent(a.search || a.title); });
+      paint(list, function (a) { location.href = "/anime?s=" + encodeURIComponent(a.search || a.title); });
     });
   }
 
@@ -311,7 +311,7 @@
     }).join("");
     bindCards(cg, "[data-char]", function (e) {
       var el = e.currentTarget;
-      location.href = "/characters.html#c=" + encodeURIComponent(chars[+el.getAttribute("data-char")].name);
+      location.href = "/characters#c=" + encodeURIComponent(chars[+el.getAttribute("data-char")].name);
     });
     chars.forEach(function (c, i) {
       VT.fandomImage(c.wiki, c.page, 400).then(function (r) {
@@ -334,7 +334,7 @@
         '<div class="card-sub">' + VT.esc(a.blurb) + "</div>" +
         '<div class="card-meta"><span class="badge purple">' + VT.esc(a.series) + "</span> · tap to read the full story</div></div></div>";
     }).join("");
-    bindCards(grid, "[data-arc]", function () { location.href = "/stories.html"; });
+    bindCards(grid, "[data-arc]", function () { location.href = "/stories"; });
   }
 
   /* --- Top 10 today: giant outlined ranks behind posters (cinejoy-style) --- */
@@ -347,7 +347,7 @@
       row.innerHTML = list.map(function (a, i) {
         var t = a.title ? (a.title.english || a.title.romaji || "") : "";
         var meta = [a.format ? a.format.replace(/_/g, " ") : "", a.episodes ? a.episodes + " ep" : ""].filter(Boolean).join(" \u00b7 ");
-        return '<a class="top10-item" href="/anime.html?s=' + a.id + '" aria-label="' + VT.esc(t) + '">' +
+        return '<a class="top10-item" href="/anime?s=' + a.id + '" aria-label="' + VT.esc(t) + '">' +
           '<span class="top10-num">' + (i + 1) + "</span>" +
           '<span class="top10-card"><span class="card-art portrait"><span class="letter-fallback">' + VT.esc(String(t).charAt(0)) + "</span></span>" +
           '<span class="top10-meta"><strong>' + VT.esc(t) + "</strong><small>" + VT.esc(meta) + "</small></span></span></a>";
@@ -368,7 +368,7 @@
     function cardHTML(f) {
       var thumb = VAULT + "/thumbs/640/" + encodeURIComponent(f.name) + ".webp";
       var nm = f.name.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ");
-      return '<a class="wall-strip-card" href="/wallpapers.html" style="text-decoration:none;color:inherit" aria-label="4K wallpaper: ' + VT.esc(nm) + '">' +
+      return '<a class="wall-strip-card" href="/wallpapers" style="text-decoration:none;color:inherit" aria-label="4K wallpaper: ' + VT.esc(nm) + '">' +
         '<span class="thumb" style="display:block"><img src="' + VT.esc(thumb) + '" alt="4K anime wallpaper — ' + VT.esc(nm) + '" loading="lazy"></span></a>';
     }
     VT.fetchJSON(PROXY, { cacheKey: "walls", ttl: 5 * 60e3 }).then(function (r) {
@@ -391,7 +391,7 @@
         im.src = VAULT + "/thumbs/640/" + encodeURIComponent(f.name) + ".webp";
       });
       setTimeout(finish, 4000);
-    }).catch(function () { shelf.innerHTML = '<p>Wallpaper gallery offline right now — <a href="/wallpapers.html">open the full gallery</a>.</p>'; });
+    }).catch(function () { shelf.innerHTML = '<p>Wallpaper gallery offline right now — <a href="/wallpapers">open the full gallery</a>.</p>'; });
   }
 
   /* --- Videos (secondary, last) --- */
@@ -433,7 +433,7 @@
     window.addEventListener("vt:videos", renderVideos);
     var top = document.getElementById("topSearch");
     if (top) top.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" && top.value.trim()) location.href = "/characters.html?q=" + encodeURIComponent(top.value.trim());
+      if (e.key === "Enter" && top.value.trim()) location.href = "/characters?q=" + encodeURIComponent(top.value.trim());
     });
   });
 })();

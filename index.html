@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="/assets/css/verse.css?v=3"><style>body{opacity:0}</style><noscript><style>body{opacity:1 !important}</style></noscript>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"WebSite","@id":"https://versetube.me/#website","url":"https://versetube.me/","name":"VerseTube","inLanguage":"en","description":"Free anime wiki for every series: live scores, character bios, story summaries and 4K anime wallpapers.","potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://versetube.me/characters.html?q={search_term_string}"},"query-input":"required name=search_term_string"}},
+{"@type":"WebSite","@id":"https://versetube.me/#website","url":"https://versetube.me/","name":"VerseTube","inLanguage":"en","description":"Free anime wiki for every series: live scores, character bios, story summaries and 4K anime wallpapers.","potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://versetube.me/characters?q={search_term_string}"},"query-input":"required name=search_term_string"}},
 {"@type":"Organization","@id":"https://versetube.me/#organization","name":"VerseTube","url":"https://versetube.me/","logo":"https://versetube.me/logo.png","sameAs":["https://www.youtube.com/@TheVerseTube","https://www.instagram.com/versetube07/","https://x.com/VerseTube007"]}
 ]}
 </script>
@@ -41,11 +41,11 @@
 <div class="nav-heading">BROWSE</div>
 <nav class="navigation" aria-label="Main navigation">
 <a class="nav-button" data-page="home" href="/"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 21V9l8-6 8 6v12h-6v-7h-4v7H4z"/></svg>Home</a>
-<a class="nav-button" data-page="anime" href="/anime.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5"/></svg>Anime</a>
-<a class="nav-button" data-page="characters" href="/characters.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 4.6a3.5 3.5 0 0 1 0 6.8M17.5 15.2c2 .6 3.5 2.1 4 4.8"/></svg>Characters</a>
-<a class="nav-button" data-page="stories" href="/stories.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Stories</a>
-<a class="nav-button" data-page="wallpapers" href="/wallpapers.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Wallpapers</a>
-<a class="nav-button" data-page="videos" href="/videos.html"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Videos<span class="nav-count" id="navVideoCount">0</span></a>
+<a class="nav-button" data-page="anime" href="/anime"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5"/></svg>Anime</a>
+<a class="nav-button" data-page="characters" href="/characters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 4.6a3.5 3.5 0 0 1 0 6.8M17.5 15.2c2 .6 3.5 2.1 4 4.8"/></svg>Characters</a>
+<a class="nav-button" data-page="stories" href="/stories"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Stories</a>
+<a class="nav-button" data-page="wallpapers" href="/wallpapers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Wallpapers</a>
+<a class="nav-button" data-page="videos" href="/videos"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Videos<span class="nav-count" id="navVideoCount">0</span></a>
 </nav>
 <div class="sidebar-bottom">
 <div class="mini-panel"><span class="eyebrow">DID YOU KNOW</span><p id="factLine">Loading anime facts…</p></div>
@@ -67,15 +67,15 @@
 <div>
 <h1>Every anime. One wiki.</h1>
 <div class="actions-row">
-<a class="button primary" href="/anime.html">Browse the anime wiki</a>
-<a class="button" href="/wallpapers.html">4K wallpapers</a>
-<a class="button" href="/videos.html">Watch videos</a>
+<a class="button primary" href="/anime">Browse the anime wiki</a>
+<a class="button" href="/wallpapers">4K wallpapers</a>
+<a class="button" href="/videos">Watch videos</a>
 </div>
 </div>
 <div class="hero-art" aria-hidden="true">⛩️</div>
 </div>
 
-<div class="section-top"><div><h2><a href="/anime.html">Top 10 anime today <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/anime.html">Browse every anime →</a></div>
+<div class="section-top"><div><h2><a href="/anime">Top 10 anime today <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/anime">Browse every anime →</a></div>
 <div class="top10-row" id="homeTop10">
 <div class="top10-item"><span class="top10-num">1</span><div class="skel top10-skel"></div></div>
 <div class="top10-item"><span class="top10-num">2</span><div class="skel top10-skel"></div></div>
@@ -83,14 +83,14 @@
 <div class="top10-item"><span class="top10-num">4</span><div class="skel top10-skel"></div></div>
 <div class="top10-item"><span class="top10-num">5</span><div class="skel top10-skel"></div></div>
 </div>
-<div class="section-top"><div><h2><a href="/anime.html">Popular anime <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/anime.html">Browse every anime →</a></div>
+<div class="section-top"><div><h2><a href="/anime">Popular anime <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/anime">Browse every anime →</a></div>
 <div class="card-grid" id="homeAnime">
 <div><div class="skel" style="aspect-ratio:2/3"></div><div class="skel" style="height:14px;margin:10px 0 6px;width:90%"></div></div>
 <div><div class="skel" style="aspect-ratio:2/3"></div><div class="skel" style="height:14px;margin:10px 0 6px;width:90%"></div></div>
 <div><div class="skel" style="aspect-ratio:2/3"></div><div class="skel" style="height:14px;margin:10px 0 6px;width:90%"></div></div>
 </div>
 
-<div class="section-top"><div><h2><a href="/characters.html">Character files <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/characters.html">All characters →</a></div>
+<div class="section-top"><div><h2><a href="/characters">Character files <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/characters">All characters →</a></div>
 <div class="card-grid" id="homeChars">
 <div><div class="skel" style="aspect-ratio:2/3"></div><div class="skel" style="height:14px;margin:10px 0 6px;width:80%"></div><div class="skel" style="height:12px;width:55%"></div></div>
 <div><div class="skel" style="aspect-ratio:2/3"></div><div class="skel" style="height:14px;margin:10px 0 6px;width:80%"></div><div class="skel" style="height:12px;width:55%"></div></div>
@@ -100,7 +100,7 @@
 <div><div class="skel" style="aspect-ratio:2/3"></div><div class="skel" style="height:14px;margin:10px 0 6px;width:80%"></div><div class="skel" style="height:12px;width:55%"></div></div>
 </div>
 
-<div class="section-top"><div><h2><a href="/stories.html">Story arcs <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/stories.html">All stories →</a></div>
+<div class="section-top"><div><h2><a href="/stories">Story arcs <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/stories">All stories →</a></div>
 <div class="card-grid" id="homeArcs">
 <div class="skel" style="height:118px"></div>
 <div class="skel" style="height:118px"></div>
@@ -108,7 +108,7 @@
 <div class="skel" style="height:118px"></div>
 </div>
 
-<div class="section-top"><div><h2><a href="/wallpapers.html">Free 4K anime wallpapers <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/wallpapers.html">All wallpapers →</a></div>
+<div class="section-top"><div><h2><a href="/wallpapers">Free 4K anime wallpapers <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/wallpapers">All wallpapers →</a></div>
 <div class="shorts-shelf" id="homeWalls">
 <div class="wall-strip-card"><div class="skel"></div></div>
 <div class="wall-strip-card"><div class="skel"></div></div>
@@ -116,13 +116,13 @@
 <div class="wall-strip-card"><div class="skel"></div></div>
 </div>
 
-<div class="section-top"><div><h2><a href="/videos.html">Latest from the channel <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/videos.html">All videos →</a></div>
+<div class="section-top"><div><h2><a href="/videos">Latest from the channel <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/videos">All videos →</a></div>
 <div class="card-grid" id="homeVideos">
 <div><div class="skel" style="aspect-ratio:16/9"></div><div class="skel" style="height:14px;margin:10px 0 6px;width:90%"></div></div>
 <div><div class="skel" style="aspect-ratio:16/9"></div><div class="skel" style="height:14px;margin:10px 0 6px;width:90%"></div></div>
 <div><div class="skel" style="aspect-ratio:16/9"></div><div class="skel" style="height:14px;margin:10px 0 6px;width:90%"></div></div>
 </div>
-<div class="section-top"><div><h2><a href="/videos.html#shorts">Shorts <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/videos.html#shorts">All shorts →</a></div>
+<div class="section-top"><div><h2><a href="/videos#shorts">Shorts <span class="row-chev">›</span></a></h2></div><a class="section-link" href="/videos#shorts">All shorts →</a></div>
 <div class="shorts-shelf" id="homeShorts">
 <div class="short-card"><div class="skel" style="aspect-ratio:9/16"></div></div>
 <div class="short-card"><div class="skel" style="aspect-ratio:9/16"></div></div>

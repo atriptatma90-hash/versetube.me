@@ -1268,7 +1268,7 @@ var VT = (function () {
       img: "/logo.png",
       facts: [["Data", "AniList \u00b7 MyAnimeList"], ["Wiki summaries", "Naruto \u00b7 One Piece (CC-BY-SA)"], ["Wallpapers", "4KWallVerse"]],
       tabs: [{ id: "ov", label: "About", html:
-        '<div class="wiki-text">VerseTube anime wiki \u2014 <a href="/anime.html">browse every anime</a> with live MyAnimeList scores, <a href="/characters.html">search any character</a> across all series, read <a href="/stories.html">story arc summaries</a> from the fandom wikis, download <a href="/wallpapers.html">free 4K anime wallpapers</a> for phone and desktop, and watch <a href="/videos.html">VerseTube videos</a> on YouTube. Browse hundreds of free 4K anime wallpapers \u2014 HD phone wallpapers and desktop backgrounds in portrait and landscape, updated regularly.</div>' +
+        '<div class="wiki-text">VerseTube anime wiki \u2014 <a href="/anime">browse every anime</a> with live MyAnimeList scores, <a href="/characters">search any character</a> across all series, read <a href="/stories">story arc summaries</a> from the fandom wikis, download <a href="/wallpapers">free 4K anime wallpapers</a> for phone and desktop, and watch <a href="/videos">VerseTube videos</a> on YouTube. Browse hundreds of free 4K anime wallpapers \u2014 HD phone wallpapers and desktop backgrounds in portrait and landscape, updated regularly.</div>' +
         '<p class="src-note" style="margin-top:14px">Anime data: <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a> \u00b7 <a href="https://myanimelist.net" target="_blank" rel="noopener">MyAnimeList</a> (via Jikan), cached for hours \u2014 snapshots show if the APIs are down. Wiki summaries: <a href="https://naruto.fandom.com" target="_blank" rel="noopener">Naruto Wiki</a> \u00b7 <a href="https://onepiece.fandom.com" target="_blank" rel="noopener">One Piece Wiki</a> (CC-BY-SA, trimmed with links to full articles). Featured character files pull full story summaries from those wikis. Wallpapers provided by <a href="https://4kwallverse.vercel.app" target="_blank" rel="noopener">4KWallVerse</a> \u2014 download links are signed fresh on every visit.</p>'
       }],
       sourceUrl: "https://anilist.co", sourceLabel: "AniList", cached: false
@@ -1353,7 +1353,7 @@ var VT = (function () {
           var thumb = cover
             ? '<span class="re-trend-thumb"><img src="' + esc(cover) + '" alt="" loading="lazy" onerror="this.remove()"></span>'
             : '<span class="re-trend-thumb re-trend-thumb-empty">' + esc(String(t).charAt(0) || "?") + "</span>";
-          return '<li><a class="re-trend-item" href="/anime.html?s=' + a.id + '"><span class="re-rank">' + (i + 1) + '</span><span class="re-trend-txt"><h4>' + esc(t) + '</h4><div class="re-meta">' + esc(sc) + (sc && meta ? " " : "") + "<span>" + esc(meta) + "</span></div></span>" +
+          return '<li><a class="re-trend-item" href="/anime?s=' + a.id + '"><span class="re-rank">' + (i + 1) + '</span><span class="re-trend-txt"><h4>' + esc(t) + '</h4><div class="re-meta">' + esc(sc) + (sc && meta ? " " : "") + "<span>" + esc(meta) + "</span></div></span>" +
             thumb + "</a></li>";
         }).join("") : '<li class="re-trend-load">No data right now.</li>';
       }).catch(function () { list.innerHTML = '<li class="re-trend-load">Trending unavailable.</li>'; });
