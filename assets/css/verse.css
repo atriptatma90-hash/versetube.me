@@ -1050,6 +1050,9 @@ body.no-winter .vt-lights,body.no-winter .vt-snowcap,body.no-winter .vt-snowfall
 .fb-input{display:block;width:100%;margin-top:6px;background:#ffffff08;border:1px solid var(--border);border-radius:11px;color:var(--text);font:inherit;font-size:14px;padding:11px 12px;box-sizing:border-box}
 .fb-input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .fb-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.fb-input{user-select:text;-webkit-user-select:text}
+.fb-paste-row{display:block;text-align:right;margin-top:6px}
+.fb-paste-row .button{padding:5px 11px;font-size:12px}
 /* ---- ticker popups (chat + news, ~4s then fade) ---- */
 .chat-ticker{display:flex;position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:59;align-items:center;gap:8px;background:#0a0a0ce6;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #ffffff17;border-radius:14px;padding:9px 13px;color:#d4d4d8;font:inherit;font-size:12px;text-align:left;cursor:pointer;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .45s ease,transform .45s ease}
 .chat-ticker.show{opacity:1;transform:none;pointer-events:auto}

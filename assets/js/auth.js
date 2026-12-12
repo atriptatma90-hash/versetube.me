@@ -96,8 +96,8 @@
       '<form id="vtAuthForm" method="dialog">' +
       '<div class="vt-auth-tabs"><button type="button" class="vt-auth-tab on" data-mode="signin">Sign in</button><button type="button" class="vt-auth-tab" data-mode="signup">Create account</button></div>' +
       '<label class="fb-label" id="authNameRow" style="display:none">Display name<input class="fb-input" id="authName" type="text" maxlength="30" autocomplete="name"></label>' +
-      '<label class="fb-label">Email<input class="fb-input" id="authEmail" type="email" required autocomplete="email"></label>' +
-      '<label class="fb-label">Password<input class="fb-input" id="authPass" type="password" required minlength="6" autocomplete="current-password"></label>' +
+      '<label class="fb-label">Email<input class="fb-input" id="authEmail" type="email" required autocomplete="email"><span class="fb-paste-row"><button type="button" class="button" data-paste-target="authEmail">Paste</button></span></label>' +
+      '<label class="fb-label">Password<input class="fb-input" id="authPass" type="password" required minlength="6" autocomplete="current-password"><span class="fb-paste-row"><button type="button" class="button" data-paste-target="authPass">Paste</button></span></label>' +
       '<div class="vt-auth-err" id="authErr"></div>' +
       '<div class="fb-actions"><button type="button" class="button" id="authCancel">Cancel</button>' +
       '<button type="submit" class="button primary" id="authSubmit">Sign in</button></div>' +
@@ -188,6 +188,23 @@
     bindPaste(dlg.querySelector("#authEmail"));
     bindPaste(dlg.querySelector("#authPass"));
     bindPaste(dlg.querySelector("#authName"));
+    dlg.querySelectorAll("[data-paste-target]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var input = dlg.querySelector("#" + b.getAttribute("data-paste-target"));
+        if (!input) return;
+        input.focus();
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          navigator.clipboard.readText().then(function (text) {
+            text = (text || "").trim();
+            if (!text) return;
+            if (input.type === "email") text = text.split(/\s+/)[0];
+            input.value = text;
+            try { input.setSelectionRange(text.length, text.length); } catch (e) {}
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+          }).catch(function () { toast("Clipboard was blocked by the browser."); });
+        }
+      });
+    });
     return dlg;
   }
 
