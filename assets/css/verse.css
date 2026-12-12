@@ -497,7 +497,7 @@ body.side-open .sidebar{transform:none}
 .vt-side-backdrop{position:fixed;inset:0;background:#0009;z-index:89;opacity:0;pointer-events:none;transition:opacity .3s}
 body.side-open .vt-side-backdrop{opacity:1;pointer-events:auto}
 .vt-side-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--soft);color:var(--text);font-size:19px;line-height:1;z-index:2}
-.vt-burger{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(12px);color:var(--text);display:grid;place-items:center;flex:none;cursor:pointer}
+.vt-burger{width:44px;height:44px;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--text);display:grid;place-items:center;flex:none;cursor:pointer}
 .vt-burger svg{width:20px;height:20px}
 .vt-burger:hover{background:var(--hover)}
 .pill-nav{display:none}
@@ -801,11 +801,23 @@ html,body{overflow-x:clip}
   .spot-badges{margin-bottom:8px}
 }
 @media(max-width:620px){
-  .topbar{padding:8px 10px;min-height:54px;flex-wrap:wrap}
-  .brand{left:62px;top:8px}
+  .topbar{padding:8px 10px;min-height:54px;flex-wrap:nowrap;gap:6px}
+  body.search-open .topbar{flex-wrap:wrap}
+  .topbar-actions{width:auto}
+  .vt-about-btn{display:none}
+  .mobile-search-btn{width:34px;height:34px}
+  .topbar-btn{padding:6px 8px;font-size:10.5px}
+  .vt-burger{width:38px;height:38px}
+  .vt-burger,.brand{position:static}
+  .vt-burger{background:transparent;border-color:transparent;box-shadow:none}
+  .brand{background:transparent;border-color:transparent;box-shadow:none;padding:2px 0}
+  .intro.has-spot{min-height:62vh}
+  .spot-info{bottom:24px}
+  .spot-dots{display:none}
   .brand-mark{display:none !important}
-  .brand .vr-logo-re{font-size:23px}
-  .brand .vr-logo-tube{font-size:26px}
+  .brand .vr-logo-re{font-size:13px;letter-spacing:-2px}
+  .brand .vr-logo-tube{font-size:15px;letter-spacing:-1.5px}
+  .topbar-actions{gap:6px}
   .topbar-actions .search-box{display:none}
   body.search-open .topbar-actions .search-box{display:block;flex:1 1 100%;order:6;width:100%;margin-top:8px}
   .vt-chat-btn{display:none}
