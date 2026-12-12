@@ -833,9 +833,16 @@ var VT = (function () {
     }
     var searchInp = document.getElementById("topSearch");
     if (searchInp && !topbar.querySelector(".kbd-hint")) {
-      var kh = document.createElement("span");
-      kh.className = "kbd-hint";
-      kh.textContent = "\u2318S";
+      var kh = document.createElement("button");
+      kh.type = "button";
+      kh.className = "kbd-hint snowflake-btn";
+      kh.textContent = "\u2744";
+      kh.setAttribute("aria-label", "Toggle green / blue");
+      kh.setAttribute("title", "Green / blue (Ctrl+\u2318+S focuses search)");
+      kh.addEventListener("click", function () {
+        if (document.body.classList.contains("re-blue")) setLayoutMode("re-green");
+        else if (document.body.classList.contains("re-mode")) setLayoutMode("re-blue");
+      });
       searchInp.parentNode.insertBefore(kh, searchInp.nextSibling);
     }
     var actionsEl = topbar.querySelector(".topbar-actions");
@@ -1263,8 +1270,8 @@ var VT = (function () {
       for (var i = 0; i < spans.length; i++) {
         if (!spans[i].classList.contains("brand-mark")) {
           spans[i].innerHTML = on
-            ? '<span class="vr-logo-re">Verse</span><span class="vr-logo-slash"></span><span class="vr-logo-tube">Tube</span><span class="vr-logo-tag">ANIME WIKI \u00b7 LORE \u00b7 4K</span>'
-            : "VerseTube";
+            ? '<span class="vr-logo-re">Verse</span><span class="vr-logo-tube">Tube</span>'
+            : '<span class="vr-logo-re">Verse</span><span class="vr-logo-tube">Tube</span>';
           break;
         }
       }
@@ -1325,10 +1332,12 @@ var VT = (function () {
           var t = a.title ? (a.title.english || a.title.romaji || "") : "";
           var sc = a.averageScore ? "\u2605 " + (a.averageScore / 10).toFixed(1) : "";
           var meta = [a.format ? a.format.replace(/_/g, " ") : "", a.episodes ? a.episodes + " ep" : ""].filter(Boolean).join(" \u00b7 ");
-          var cover = a.coverImage && (a.coverImage.large || a.coverImage.extraLarge);
-          var bgStyle = cover ? ' style="background-image:url(' + esc(cover) + ')"' : "";
-          return '<li><a class="re-trend-item" href="/anime.html?s=' + a.id + '"' + bgStyle + '><span class="re-rank">' + (i + 1) + '</span><span class="re-trend-txt"><h4>' + esc(t) + '</h4><div class="re-meta">' + esc(sc) + (sc && meta ? " " : "") + "<span>" + esc(meta) + "</span></div></span>" +
-            '<span class="re-thumb-num">' + (i + 1) + "</span></a></li>";
+          var cover = a.coverImage && (a.coverImage.extraLarge || a.coverImage.large);
+          var thumb = cover
+            ? '<span class="re-trend-thumb"><img src="' + esc(cover) + '" alt="" loading="lazy" onerror="this.remove()"></span>'
+            : '<span class="re-trend-thumb re-trend-thumb-empty">' + esc(String(t).charAt(0) || "?") + "</span>";
+          return '<li><a class="re-trend-item" href="/anime.html?s=' + a.id + '"><span class="re-rank">' + (i + 1) + '</span><span class="re-trend-txt"><h4>' + esc(t) + '</h4><div class="re-meta">' + esc(sc) + (sc && meta ? " " : "") + "<span>" + esc(meta) + "</span></div></span>" +
+            thumb + "</a></li>";
         }).join("") : '<li class="re-trend-load">No data right now.</li>';
       }).catch(function () { list.innerHTML = '<li class="re-trend-load">Trending unavailable.</li>'; });
     }
@@ -1527,20 +1536,138 @@ var VT = (function () {
       var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2);
       return hh + ":" + mm;
     }
+    function hashHue(s) {
+      var h = 0, i;
+      for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+      return h;
+    }
     function msgEl(m) {
       var d = document.createElement("div");
       d.className = "chat-msg";
-      var av = "https://api.dicebear.com/9.x/adventurer/svg?seed=" + encodeURIComponent(m.seed || m.n);
+      var seed = m.seed || m.n;
+      var hue = hashHue(seed);
+      var initials = String(m.n).replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "?";
+      var avatar = '<span class="chat-ava-wrap ' + esc(m.role || "") + '">' +
+        '<span class="chat-ava-fallback" style="background:linear-gradient(135deg,hsl(' + hue + ' 72% 46%),hsl(' + ((hue + 70) % 360) + ' 74% 30%))">' + esc(initials) + "</span>" +
+        '<img class="chat-ava" src="https://api.dicebear.com/9.x/adventurer/svg?seed=' + encodeURIComponent(seed) + '" alt="" loading="lazy" onerror="this.remove()"></span>';
       var reply = m.reply ? '<span class="chat-reply">\u21AA <b>' + esc(m.reply.n) + "</b> " + esc(m.reply.t) + "</span>" : "";
       var txt = esc(m.t).replace(/\[spoiler\]([\s\S]*?)\[\/spoiler\]/g, '<span class="chat-spoiler">$1</span>');
-      d.innerHTML = '<img class="chat-ava" src="' + av + '" alt="" loading="lazy">' +
-        '<div><div class="chat-name-row"><span class="chat-name' + (m.gold ? " gold" : "") + '"' + (m.gold ? "" : ' style="color:' + esc(m.c || "#e8e8ef") + '"') + ">" + esc(m.n) + "</span>" +
-        (m.badge ? '<span class="chat-badge">' + esc(m.badge) + "</span>" : "") +
+      var nameCls = m.gold ? " gold" : (m.holo ? " holo" : "");
+      var badgeTxt = m.role === "mod" ? "MOD" : m.role === "vip" ? "VIP" : (m.badge || "");
+      var badgeCls = m.role === "mod" ? "mod" : m.role === "vip" ? "vip" : "star";
+      var reacts = "";
+      if (Array.isArray(m.reactions) && m.reactions.length) {
+        reacts = '<div class="chat-reactions">' + m.reactions.map(function (r) {
+          return '<button type="button" class="chat-reaction" data-e="' + esc(r.e) + '">' + esc(r.e) + " " + r.c + "</button>";
+        }).join("") + "</div>";
+      } else if (m.reactions) {
+        reacts = '<div class="chat-reactions"><button type="button" class="chat-reaction" data-e="\u2764">\u2764 ' + m.reactions + "</button></div>";
+      }
+      d.innerHTML = avatar +
+        '<div><div class="chat-name-row"><span class="chat-name' + nameCls + '"' + (nameCls ? "" : ' style="color:' + esc(m.c || "#e8e8ef") + '"') + ">" + esc(m.n) + "</span>" +
+        (badgeTxt ? '<span class="chat-badge ' + badgeCls + '">' + esc(badgeTxt) + "</span>" : "") +
         '<span class="chat-time">' + timeOf(m.mins) + "</span></div>" + reply +
-        '<div class="chat-text">' + txt + "</div>" +
-        (m.reactions ? '<div class="chat-reactions"><span class="chat-reaction">\u2764 ' + m.reactions + "</span></div>" : "") +
+        '<div class="chat-text">' + txt + "</div>" + reacts +
         "</div>";
       return d;
+    }
+    function chatPick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+    var CHAT_USERS = [
+      { n: "TitanSlayer99", c: "#38bdf8", role: "mod" },
+      { n: "KozukiFan", c: "#a3e635", role: "vip" },
+      { n: "WaifuWarrior", c: "#facc15", gold: true },
+      { n: "KagebunshinKai", c: "#c084fc", holo: true },
+      { n: "BladeOfEmber", c: "#7dd3fc", badge: "\u2605" },
+      { n: "MakiZenith", c: "#f472b6" }, { n: "PierrotEnjoyer", c: "#fb923c" },
+      { n: "ShinobiNoMono", c: "#a78bfa" }, { n: "CloudGremlin", c: "#4ade80" },
+      { n: "RamenIchiraku", c: "#fda4af" }, { n: "NoCapNami", c: "#fbbf24" },
+      { n: "SakuraStorm", c: "#f9a8d4" }, { n: "VoidWalker07", c: "#94a3b8" },
+      { n: "GojoEnjoyer", c: "#67e8f9" }, { n: "StrawHatSora", c: "#fca5a5" },
+      { n: "DemonPrincess", c: "#f0abfc" }, { n: "PixelRonin", c: "#86efac" },
+      { n: "EchoFox99", c: "#fdba74" }, { n: "MoonRabbitYuki", c: "#e7e5e4" },
+      { n: "CaptainKurogane", c: "#93c5fd" }, { n: "SugarRushMika", c: "#f9a8d4" },
+      { n: "NebulaNeko", c: "#a5b4fc" }, { n: "JujutsuSorcerer", c: "#6ee7b7" },
+      { n: "BladeDanceRen", c: "#fda4af" }, { n: "ShadowMonarchAsh", c: "#c4b5fd" }
+    ];
+    var CHAT_ANIME = ["One Piece", "Jujutsu Kaisen", "Demon Slayer", "Bleach", "Naruto", "Black Clover", "Attack on Titan", "Chainsaw Man", "Spy x Family", "Frieren", "Vinland Saga", "Mob Psycho 100", "Fullmetal Alchemist", "Hunter x Hunter", "Dandadan", "Tokyo Revengers", "The Apothecary Diaries", "My Hero Academia", "Death Note", "Cowboy Bebop"];
+    var CHAT_CHARS = ["Luffy", "Gojo", "Tanjiro", "Ichigo", "Naruto", "Asta", "Eren", "Denji", "Frieren", "Edward", "Gon", "Sasuke", "Zoro", "Nami", "Hinata", "Itachi", "Madara", "Anya", "Yuji", "Levi"];
+    var CHAT_TEMPLATES = [
+      "that {a} episode genuinely carried my whole week",
+      "rewatching {a} at 2am was a mistake, now I cannot sleep",
+      "[spoiler] {c} is coming back next arc, mark my words [/spoiler]",
+      "hot take: {c} solos their verse and it is not close",
+      "the soundtrack in {a} deserves its own playlist honestly",
+      "{a} animation this week was actually insane",
+      "episode {e} of {a} broke me, still thinking about it",
+      "{c} supremacy arc is never ending and I am here for it",
+      "the pacing in {a} lately is perfect, no filler nonsense",
+      "whoever storyboarded that {a} fight deserves a raise",
+      "I came here to relax and {a} chose violence",
+      "{c} walking in like that was pure cinema",
+      "soundtrack in {a} ep {e} lives in my head rent free",
+      "unpopular opinion: {a} is top 3 of this season",
+      "the studio cooked so hard on {a} this week",
+      "[spoiler] nobody talk about the ending yet [/spoiler] I need a minute",
+      "{c} character development is actually elite writing",
+      "watching {a} weekly is torture, give me all episodes now",
+      "the comedy in {a} always sneaks up on me",
+      "peak fiction is back today, no spoilers please",
+      "that {c} entrance lived rent free in my head all day",
+      "episode {e} felt like a movie, the budget went crazy",
+      "manga readers acting smug rn, we waited years for this {a} scene",
+      "{c} vs the whole verse next episode, who is winning"
+    ];
+    var CHAT_REPLIES = [
+      "this. exactly this.",
+      "hard agree, {c} carried that whole arc",
+      "finally someone said it",
+      "real. I was thinking the same thing",
+      "counterpoint: the manga version hits even harder",
+      "you are cooking today",
+      "this is the correct take and nothing else matters",
+      "fr, I rewatched that scene three times",
+      "the way I nodded reading this"
+    ];
+    var usedChatTexts = {}, lastChatUser = "", lastChatText = "", recentChat = [];
+    function fillTpl(t) {
+      return t.replace("{a}", chatPick(CHAT_ANIME)).replace("{c}", chatPick(CHAT_CHARS)).replace("{e}", String(1 + Math.floor(Math.random() * 24)));
+    }
+    function makeAmbientMessage(wantReply) {
+      var u = null, guard = 0, text = "";
+      do {
+        u = chatPick(CHAT_USERS); guard++;
+      } while (u.n === lastChatUser && guard < 8);
+      lastChatUser = u.n;
+      var reply = null;
+      if ((wantReply || Math.random() < 0.3) && recentChat.length) {
+        for (var ri = recentChat.length - 1; ri >= 0; ri--) {
+          if (recentChat[ri].n !== u.n) {
+            var prevText = recentChat[ri].t;
+            var cut = prevText.slice(0, 44);
+            var spAt = cut.lastIndexOf(" ");
+            if (spAt > 12) cut = cut.slice(0, spAt);
+            reply = { n: recentChat[ri].n, t: cut + (prevText.length > 44 ? "\u2026" : "") };
+            break;
+          }
+        }
+      }
+      var tries = 0;
+      do {
+        text = fillTpl(reply && Math.random() < 0.65 ? chatPick(CHAT_REPLIES) : chatPick(CHAT_TEMPLATES));
+        tries++;
+      } while ((usedChatTexts[text] || text === lastChatText) && tries < 12);
+      usedChatTexts[text] = 1;
+      lastChatText = text;
+      if (Object.keys(usedChatTexts).length > 400) usedChatTexts = {};
+      var m = { n: u.n, c: u.c, seed: u.n, role: u.role, gold: u.gold, holo: u.holo, badge: u.badge, t: text, mins: 0, reply: reply };
+      if (Math.random() < 0.42) {
+        var emos = ["\u2764", "\uD83D\uDD25", "\uD83D\uDE02", "\uD83D\uDC40", "\uD83D\uDCAF", "\u2728"].sort(function () { return Math.random() - 0.5; });
+        var nr = 1 + Math.floor(Math.random() * 2);
+        m.reactions = emos.slice(0, nr).map(function (e) { return { e: e, c: 2 + Math.floor(Math.random() * 48) }; });
+      }
+      recentChat.push({ n: u.n, t: text });
+      if (recentChat.length > 8) recentChat.shift();
+      return m;
     }
     var POOL = [
       { n: "TitanSlayer99", c: "#38bdf8", seed: "Titan", badge: "\u2605", t: "that last episode cliffhanger tho \uD83D\uDE2D" },
@@ -1557,12 +1684,11 @@ var VT = (function () {
       { n: "SakuraStorm", c: "#f9a8d4", seed: "Sakura", t: "Tsunade walked so Sakura could sprint" },
       { n: "VoidWalker07", c: "#94a3b8", seed: "Void", t: "soundtrack this season is unmatched fr" }
     ];
-    var seedMsgs = POOL.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 8);
-    seedMsgs.forEach(function (m, i) {
-      var mm = { n: m.n, c: m.c, seed: m.seed, badge: m.badge, gold: m.gold, reply: m.reply, t: m.t, mins: 42 - i * 5 };
-      if (Math.random() < 0.4) mm.reactions = 2 + Math.floor(Math.random() * 40);
-      msgs.appendChild(msgEl(mm));
-    });
+    for (var si = 0; si < 9; si++) {
+      var sm = makeAmbientMessage(si === 4 || si === 7);
+      sm.mins = 36 - si * 4;
+      msgs.appendChild(msgEl(sm));
+    }
     try {
       var mineSaved = JSON.parse(localStorage.getItem("vt-chatmine") || "[]");
       mineSaved.forEach(function (m) { msgs.appendChild(msgEl(m)); });
@@ -1571,9 +1697,19 @@ var VT = (function () {
     function scheduleNext() {
       setTimeout(function () {
         if (document.hidden) { scheduleNext(); return; }
-        var m = POOL[Math.floor(Math.random() * POOL.length)];
-        var mm = { n: m.n, c: m.c, seed: m.seed, badge: m.badge, gold: m.gold, reply: m.reply, t: m.t, mins: 0 };
-        if (Math.random() < 0.35) mm.reactions = 2 + Math.floor(Math.random() * 40);
+        if (Math.random() < 0.1) {
+          var su = chatPick(CHAT_USERS);
+          var sys = document.createElement("div");
+          sys.className = "chat-system";
+          sys.innerHTML = "<b>" + esc(su.n) + "</b> " + (Math.random() < 0.6 ? "joined GLOBAL" : "is now watching with us");
+          msgs.appendChild(sys);
+          var allSys = msgs.querySelectorAll(".chat-system");
+          while (allSys.length > 10) msgs.removeChild(allSys[0]);
+          scrollChat();
+          scheduleNext();
+          return;
+        }
+        var mm = makeAmbientMessage(false);
         function post() {
           msgs.appendChild(msgEl(mm));
           var all = msgs.querySelectorAll(".chat-msg");
@@ -1584,10 +1720,10 @@ var VT = (function () {
         if (Math.random() < 0.55) {
           var ty = document.createElement("div");
           ty.className = "chat-typing";
-          ty.innerHTML = "<i></i><i></i><i></i>";
+          ty.innerHTML = '<span class="chat-typing-name">' + esc(mm.n) + "</span><i></i><i></i><i></i>";
           msgs.appendChild(ty);
           scrollChat();
-          setTimeout(function () { ty.remove(); post(); }, 1100 + Math.random() * 900);
+          setTimeout(function () { ty.remove(); post(); }, 1100 + mm.t.length * 16 + Math.random() * 800);
         } else post();
       }, 3800 + Math.random() * 5200);
     }
@@ -1648,6 +1784,17 @@ var VT = (function () {
       if (panel.classList.contains("open")) { scrollChat(); setTimeout(function () { input.focus(); }, 200); }
     });
     msgs.addEventListener("click", function (e) {
+      var rb = e.target.closest ? e.target.closest(".chat-reaction") : null;
+      if (rb) {
+        var parts = rb.textContent.trim().split(/\s+/);
+        var cnt = parseInt(parts[parts.length - 1], 10) || 0;
+        var emo = rb.getAttribute("data-e") || parts[0];
+        rb.textContent = emo + " " + (cnt + 1);
+        rb.classList.remove("pop");
+        void rb.offsetWidth;
+        rb.classList.add("pop");
+        return;
+      }
       var sp = e.target.closest ? e.target.closest(".chat-spoiler") : null;
       if (sp) sp.classList.toggle("open");
     });
@@ -1692,33 +1839,34 @@ var VT = (function () {
     var tree = pxMap([
       "....Y....",
       "....G....",
-      "...GGG...",
+      "...GYG...",
       "..GGGGG..",
-      ".GGGGGGG.",
+      ".GRGGYGG.",
       "..GGGGG..",
-      ".GGGGGGG.",
-      "..GGGGG..",
+      ".GGGRGGG.",
+      "..GYGGG..",
       "GGGGGGGGG",
       "....B....",
       "...BBB..."
-    ], { G: "#1f9d55", B: "#7c4a21", Y: "#ffd700" });
+    ], { G: "#1f9d55", B: "#7c4a21", Y: "#ffd700", R: "#e8384f" });
     var snowman = pxMap([
+      "..KKK..",
+      "..KKK..",
+      ".KKKKK.",
       "..WWW..",
       ".WWWWW.",
       ".KWKWK.",
-      "...OW..",
-      "..WWW..",
-      ".RRRRR.",
+      "..OW...",
+      "KRRRRRK",
       ".WWWWW.",
-      "WWWWWWW",
-      "WWWWWWW",
+      "KWWKWWK",
       ".WWWWW."
     ], { W: "#ffffff", K: "#14141c", R: "#e8384f", O: "#fb923c" });
     function gift(box, rib) {
       return pxMap([
-        "..YY...",
+        ".Y...Y.",
+        "..YYY..",
         ".BBBBB.",
-        "BBBYBBB",
         "BBBYBBB",
         "BBBYBBB",
         "BBBBBBB"
@@ -1780,7 +1928,7 @@ var VT = (function () {
     try { storedLayout = localStorage.getItem("vt-layout") || "std"; } catch (e) {}
     var initLayout = layoutParam ? layoutParam[1] : storedLayout;
     if (initLayout === "re") initLayout = "re-green";
-    if (initLayout !== "std") setLayoutMode(initLayout, true);
+    setLayoutMode(initLayout, true);
     document.addEventListener("keydown", function (e) {
       if ((e.metaKey || e.ctrlKey) && (e.key === "s" || e.key === "S")) {
         var inp = document.getElementById("topSearch");

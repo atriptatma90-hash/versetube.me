@@ -34,6 +34,90 @@
     cap.href = "/anime.html";
     var dots = document.createElement("div");
     dots.className = "spot-dots";
+    function logoKind(title) {
+      var t = String(title || "").toUpperCase();
+      if (t.indexOf("ONE PIECE") > -1) return "pirate";
+      if (t.indexOf("BLACK CLOVER") > -1) return "gothic";
+      if (t.indexOf("DEMON SLAYER") > -1 || t.indexOf("KIMETSU") > -1) return "demon";
+      if (t.indexOf("JUJUTSU KAISEN") > -1 || t.indexOf("DANDADAN") > -1) return "comic";
+      if (t.indexOf("ATTACK ON TITAN") > -1 || t.indexOf("SHINGEKI") > -1) return "titan";
+      if (t.indexOf("BLEACH") > -1) return "bleach";
+      if (t.indexOf("NARUTO") > -1 || t.indexOf("BORUTO") > -1) return "naruto";
+      if (t.indexOf("SPY") > -1 && t.indexOf("FAMILY") > -1) return "family";
+      return "default";
+    }
+    var LOGO_CURATED = [
+      ["ONE PIECE", "https://artworks.thetvdb.com/banners/v4/series/81797/clearlogo/611b618cca648.png"],
+      ["BLACK CLOVER", "https://artworks.thetvdb.com/banners/v4/series/331753/clearlogo/611c1abd9aca1.png"],
+      ["BLEACH", "https://artworks.thetvdb.com/banners/v4/series/74796/clearlogo/611b6233b8698.png"],
+      ["DEMON SLAYER", "https://artworks.thetvdb.com/banners/v4/series/348545/clearlogo/611c7fa8222d6.png"],
+      ["JUJUTSU KAISEN", "https://artworks.thetvdb.com/banners/v4/series/377543/clearlogo/611c681d42ac0.png"],
+      ["ATTACK ON TITAN", "https://artworks.thetvdb.com/banners/v4/series/267440/clearlogo/611b6d0ca3a5d.png"],
+      ["NARUTO SHIPPUDEN", "https://artworks.thetvdb.com/banners/v4/series/79824/clearlogo/611b5d91088c8.png"],
+      ["NARUTO", "https://artworks.thetvdb.com/banners/v4/series/79824/clearlogo/611b5d93d80ea.png"],
+      ["SPY X FAMILY", "https://artworks.thetvdb.com/banners/v4/series/405920/clearlogo/618101ca2543d.png"],
+      ["SPY FAMILY", "https://artworks.thetvdb.com/banners/v4/series/405920/clearlogo/618101ca2543d.png"],
+      ["CHAINSAW MAN", "https://artworks.thetvdb.com/banners/v4/series/397934/clearlogo/6827f7180e114.png"]
+    ];
+    function logoCacheGet() {
+      try { return JSON.parse(localStorage.getItem("vt:logoCache") || "{}"); } catch (e) { return {}; }
+    }
+    function slugifyTitle(t) {
+      return String(t || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    }
+    function getLogoUrl(a) {
+      var t = String((a.title && (a.title.english || a.title.romaji)) || "").toUpperCase();
+      for (var i = 0; i < LOGO_CURATED.length; i++) {
+        if (t.indexOf(LOGO_CURATED[i][0]) > -1) return LOGO_CURATED[i][1];
+      }
+      var cache = logoCacheGet();
+      return cache[slugifyTitle(t)] || null;
+    }
+    function proxyFetchText(url) {
+      return fetch("https://vt-proxy-xi.vercel.app/api/proxy?url=" + encodeURIComponent(url)).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.text();
+      });
+    }
+    function extractClearlogo(html) {
+      var m = String(html).match(/https:\/\/artworks\.thetvdb\.com\/banners\/v4\/series\/\d+\/clearlogo\/[^"'\s]+\.png/);
+      return m ? m[0] : null;
+    }
+    function resolveLogo(a, i) {
+      if (getLogoUrl(a)) return;
+      var rawTitle = (a.title && (a.title.english || a.title.romaji)) || "";
+      var slug = slugifyTitle(rawTitle);
+      var base = slug.replace(/-season-\d+$/, "").replace(/-\d+$/, "");
+      var tries = [slug, base].filter(function (v, ix, arr) { return v && arr.indexOf(v) === ix; });
+      function save(u) {
+        if (!u) return;
+        a.logoUrl = u;
+        var cache = logoCacheGet();
+        cache[slug] = u;
+        cache[base] = u;
+        try { localStorage.setItem("vt:logoCache", JSON.stringify(cache)); } catch (e) {}
+        if (i === idx) {
+          var wrap = info.querySelector(".spot-logo-wrap");
+          var img = wrap ? wrap.querySelector(".spot-logo-img") : null;
+          if (wrap && img) { img.src = u; img.classList.remove("hide"); }
+        }
+      }
+      function attempt(n) {
+        if (n >= tries.length) {
+          proxyFetchText("https://thetvdb.com/search?query=" + encodeURIComponent(rawTitle)).then(function (html) {
+            var m = String(html).match(/href="(\/series\/[^"]+)"/);
+            if (!m) throw new Error("no series");
+            return proxyFetchText("https://thetvdb.com" + m[1]);
+          }).then(function (html) { save(extractClearlogo(html)); }).catch(function () {});
+          return;
+        }
+        proxyFetchText("https://thetvdb.com/series/" + tries[n]).then(function (html) {
+          var u = extractClearlogo(html);
+          if (u) save(u); else attempt(n + 1);
+        }).catch(function () { attempt(n + 1); });
+      }
+      attempt(0);
+    }
     function setSlideImg(s, url) {
       s.querySelectorAll("img").forEach(function (im) {
         if (im.getAttribute("src") !== url) im.src = url;
@@ -93,16 +177,29 @@
       cap.classList.remove("pop");
       void cap.offsetWidth;
       cap.classList.add("pop");
-      var ACCENTS = ["#a3e635", "#38bdf8", "#f472b6", "#fb923c", "#a78bfa"];
-      var badges = '<span class="spot-badges">' +
+      info.style.removeProperty("--sa");
+      var badges = '<div class="spot-badges">' +
         (a.averageScore ? '<span class="spot-badge gold">\u2605 ' + (a.averageScore / 10).toFixed(1) + "</span>" : "") +
         (a.format ? '<span class="spot-badge">' + VT.esc(String(a.format).replace(/_/g, " ")) + "</span>" : "") +
-        (a.seasonYear ? '<span class="spot-badge">' + a.seasonYear + "</span>" : "") +
-        "</span>";
+        (a.seasonYear ? '<span class="spot-badge yr">' + a.seasonYear + "</span>" : "") +
+        "</div>";
       var syn = a.description ? VT.wikiText(a.description, 320) : "";
-      info.innerHTML = badges +
-        '<div class="spot-logo" style="--sa:' + ACCENTS[idx % ACCENTS.length] + '">' + VT.esc(t) + "</div>" +
-        (syn ? '<p class="spot-syn">' + VT.esc(syn) + "</p>" : "");
+      var detailUrl = "/anime.html?s=" + a.id;
+      var hasTrailer = !!(a.trailer && a.trailer.id && (a.trailer.site || "").toUpperCase() === "YOUTUBE");
+      var trailerUrl = hasTrailer ? "https://www.youtube.com/watch?v=" + encodeURIComponent(a.trailer.id) : detailUrl;
+      var actions = '<div class="spot-actions">' +
+        '<a class="spot-btn primary" href="' + VT.esc(trailerUrl) + '"' + (hasTrailer ? ' target="_blank" rel="noopener"' : "") + '><span>' + (hasTrailer ? "\u25B6 TRAILER" : "\u25B6 WATCH NOW") + "</span></a>" +
+        '<a class="spot-btn ghost" href="' + VT.esc(detailUrl) + '"><span>\u24D8 DETAILS</span></a>' +
+        "</div>";
+      var logoUrl = a.logoUrl || getLogoUrl(a);
+      if (logoUrl) a.logoUrl = logoUrl;
+      var invertLogo = /SPY.*FAMILY/i.test(t);
+      var logoHTML = '<div class="spot-logo-wrap' + (logoUrl ? " has-logo" : "") + '">' +
+        (logoUrl ? '<img class="spot-logo-img" src="' + VT.esc(logoUrl) + '" alt="' + VT.esc(t) + ' logo" loading="eager"' + (invertLogo ? ' style="filter:invert(1) brightness(1.7) drop-shadow(0 12px 28px rgba(0,0,0,.7))"' : "") + ' onload="this.parentNode.classList.add(\'has-logo\')" onerror="this.classList.add(\'hide\');this.parentNode.classList.remove(\'has-logo\')">' : "") +
+        '<div class="spot-logo" data-logo="' + logoKind(t) + '">' + VT.esc(t) + "</div></div>";
+      info.innerHTML = badges + logoHTML +
+        (syn ? '<p class="spot-syn">' + VT.esc(syn) + "</p>" : "") +
+        actions;
     }
     function go(n) { idx = (n + slides.length) % slides.length; render(); }
     function restartTimer() {
@@ -128,6 +225,7 @@
       var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { go(idx + (dx < 0 ? 1 : -1)); restartTimer(); }
     }, { passive: true });
+    slides.forEach(function (a, i) { resolveLogo(a, i); });
     render();
     restartTimer();
   }
