@@ -2,7 +2,7 @@
    sticky icon sidebar + workspace topbar, theme tokens, panels, cards,
    filter tabs, layout switch, tabbed detail dialog, toast. */
 @charset "UTF-8";
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Montserrat:ital,wght@1,900&display=swap');
 :root{
   --bg:#0f0e14;--surface:#1a1626;--soft:#241d33;--hover:#2e2540;
   --text:#f5f1ff;--muted:#b3a8c9;--faint:#9a8fb2;
@@ -355,7 +355,7 @@ button,a,.media-card,.short-card,.wall-card{touch-action:manipulation}
 .hw-row dd{margin:0;color:var(--text);line-height:1.55;overflow-wrap:anywhere}
 @media(max-width:620px){.hw-row{grid-template-columns:104px minmax(0,1fr)}}
 /* ---- cinejoy integrations: spotlight hero, scroll-top, toast fill, shelf arrows, image fade ---- */
-.intro.has-spot{position:relative;border-radius:18px;overflow:hidden;padding:36px 32px 52px;border:1px solid var(--border);background:var(--surface);min-height:240px;align-items:center}
+.intro.has-spot{position:relative;width:100vw;margin-left:calc(50% - 50vw);margin-top:-32px;margin-bottom:24px;border-radius:0;overflow:hidden;padding:36px max(32px,calc(50vw - 560px)) 96px;border:0;border-bottom:1px solid var(--border);background:var(--surface);min-height:56vh;align-items:flex-end}
 .intro.has-spot::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--bg) 94%,transparent) 0%,color-mix(in srgb,var(--bg) 80%,transparent) 46%,color-mix(in srgb,var(--bg) 30%,transparent) 78%),linear-gradient(0deg,color-mix(in srgb,var(--bg) 85%,transparent),transparent 46%)}
 .intro.has-spot>:not(.spot-slides):not(.spot-cap):not(.spot-dots){position:relative;z-index:2}
 .intro.has-spot p{text-shadow:0 1px 10px #000a}
@@ -364,7 +364,7 @@ button,a,.media-card,.short-card,.wall-card{touch-action:manipulation}
 .spot-slide.on{opacity:1}
 .spot-amb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.2);filter:blur(50px) saturate(1.1);opacity:.55}
 .spot-sharp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;opacity:.85}
-.spot-cap{position:absolute;left:32px;bottom:18px;z-index:3;font-size:13px;font-weight:700;text-decoration:none}
+.spot-cap{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .spot-cap.pop{animation:vt-pop .45s ease}
 @keyframes vt-pop{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:none}}
 .spot-dots{position:absolute;right:22px;bottom:20px;z-index:3;display:flex;gap:6px}
@@ -373,7 +373,7 @@ button,a,.media-card,.short-card,.wall-card{touch-action:manipulation}
 .spot-dot i{display:block;height:100%;width:100%;background:#fff;transform-origin:left center;animation:vt-dotfill linear forwards}
 @keyframes vt-dotfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .intro.has-spot.spot-paused .spot-dot i{animation-play-state:paused}
-@media(max-width:620px){.intro.has-spot{min-height:220px;padding:26px 20px 54px}.spot-cap{left:20px}}
+@media(max-width:620px){.intro.has-spot{min-height:48vh;padding:26px 20px 104px}}
 .vt-totop{position:fixed;right:18px;bottom:18px;z-index:70;width:46px;height:46px;border-radius:50%;border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 85%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--text);font-size:19px;line-height:1;opacity:0;pointer-events:none;transform:scale(.8);transition:opacity .25s,transform .25s;box-shadow:var(--shadow)}
 .vt-totop.show{opacity:1;pointer-events:auto;transform:scale(1)}
 .vt-totop:hover{transform:scale(1.07)}
@@ -413,6 +413,25 @@ button,a,.media-card,.short-card,.wall-card{touch-action:manipulation}
   #homeArcs>*{flex-basis:232px}
   #homeVideos>*{flex-basis:242px}
 }
+/* ---- spotlight hero: logo titles, badges, synopsis, arrows, Ken Burns ---- */
+.intro.has-spot h1{display:none}
+.spot-info{position:absolute;left:max(32px,calc(50vw - 560px));bottom:118px;z-index:3;max-width:640px;pointer-events:none}
+.spot-badges{display:flex;gap:8px;margin-bottom:12px;animation:vt-pop .5s ease both}
+.spot-badge{background:#000000b3;color:#fff;border:1px solid #ffffff26;border-radius:7px;padding:4px 9px;font-size:12px;font-weight:800}
+.spot-badge.gold{color:#ffd700}
+.spot-logo{font-family:"Montserrat","Arial Black",system-ui,sans-serif;font-style:italic;font-weight:900;font-size:clamp(36px,5.2vw,68px);line-height:.95;letter-spacing:-2px;color:#fff;text-transform:uppercase;text-shadow:0 3px 0 var(--sa,#a3e635),0 10px 28px #000c;animation:vt-pop .55s ease both;animation-delay:.07s;max-width:640px}
+.spot-logo::before{content:"";display:inline-block;width:10px;height:.68em;background:var(--sa,#a3e635);transform:skewX(-18deg);margin-right:14px;vertical-align:-2px;border-radius:2px}
+.spot-syn{margin-top:12px;font-size:15px;line-height:1.55;color:#e8e8ef;max-width:560px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 10px #000c;animation:vt-pop .55s ease both;animation-delay:.14s}
+.spot-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:46px;height:46px;border-radius:50%;border:1px solid #ffffff2e;background:#00000066;backdrop-filter:blur(8px);color:#fff;display:grid;place-items:center;cursor:pointer;transition:transform .18s,background .18s}
+.spot-arrow svg{width:20px;height:20px;display:block}
+.spot-arrow:hover{background:#00000099;transform:translateY(-50%) scale(1.08)}
+.spot-arrow.prev{left:14px}
+.spot-arrow.next{right:14px}
+.spot-slide .spot-sharp{transform:scale(1.06)}
+.spot-slide.on .spot-sharp{transform:scale(1);transition:transform 6.5s linear}
+@media(max-width:620px){.spot-info{left:20px;bottom:104px;max-width:calc(100% - 40px)}.spot-arrow{display:none}}
+body.re-mode .intro.has-spot{width:auto;margin:-32px -32px 24px;border-radius:0;border-left:0;border-right:0;border-top:0;min-height:52vh;padding:36px 32px 96px}
+@media(max-width:620px){body.re-mode .intro.has-spot{margin:-16px -16px 20px;padding:26px 16px 96px;min-height:48vh}}
 /* ---- browse grid sizing overrides (text/landscape cards stay readable) ---- */
 #arcGrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 #videoGrid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
@@ -489,13 +508,14 @@ body.re-mode{--bg:#050506;--surface:#0c0c0e;--soft:#131316;--hover:#1b1b1f;--tex
 body.re-mode.re-blue{--accent:#38bdf8;--accent-soft:#0b2a3a;--primary:#2563eb;--primary-hover:#0284c7}
 body.re-mode .brand-mark{display:none}
 body.re-mode .brand span{font-style:normal}
-body.re-mode .vr-logo-re{color:#a3e635;font-family:"Montserrat","Arial Black",system-ui,sans-serif;font-style:italic;font-weight:900;font-size:30px;letter-spacing:-2.5px;display:inline-block;transform:scaleY(1.12)}
+body.re-mode .vr-logo-re{color:#a3e635;font-family:"Archivo Black","Montserrat",system-ui,sans-serif;font-style:italic;font-weight:900;font-size:30px;letter-spacing:-1px;display:inline-block}
 body.re-mode.re-blue .vr-logo-re{color:#38bdf8}
-body.re-mode .vr-logo-slash{display:inline-block;width:7px;height:36px;background:linear-gradient(180deg,var(--accent),#65a30d);transform:skewX(-18deg);margin:0 1px;vertical-align:-7px;border-radius:2px}
+body.re-mode .vr-logo-slash{display:inline-block;width:15px;height:42px;background:linear-gradient(180deg,var(--accent),#65a30d);clip-path:polygon(58% 0,92% 0,52% 46%,84% 46%,28% 100%,44% 58%,12% 58%);margin:0 -3px;vertical-align:-9px}
 body.re-mode.re-blue .vr-logo-slash{background:linear-gradient(180deg,var(--accent),#2563eb)}
-body.re-mode .vr-logo-tube{color:#fff;font-family:"Montserrat","Arial Black",system-ui,sans-serif;font-style:italic;font-weight:900;font-size:30px;letter-spacing:-2.5px;display:inline-block;transform:scaleY(1.12)}
+body.re-mode .vr-logo-tube{color:#fff;font-family:"Archivo Black","Montserrat",system-ui,sans-serif;font-style:italic;font-weight:900;font-size:30px;letter-spacing:-1px;display:inline-block}
 body.re-mode .vr-logo-tag{display:block;font-size:7.5px;letter-spacing:3.2px;color:#8b8b93;font-weight:700;font-style:normal;margin-top:1px}
-body.re-mode .brand>span:not(.brand-mark)::after{content:"\2726";color:var(--accent);font-size:13px;vertical-align:super;margin-left:3px;font-style:normal}
+body.re-mode .brand>span:not(.brand-mark){transform:skewX(-6deg)}
+body.re-mode .vr-logo-tag{transform:skewX(6deg)}
 body.re-mode .workspace{margin-left:64px}
 body.re-mode .pill-nav,body.re-mode .vt-burger{display:none}
 body.re-mode .topbar{background:#050506f2;border-bottom:1px solid #1c1c1f;height:64px}

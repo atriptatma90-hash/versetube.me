@@ -178,7 +178,7 @@ var VT = (function () {
   /* Browse any anime: trending / popular / search (one query, 18 per page). */
   var BROWSE_Q = "query ($sort: [MediaSort], $search: String) { Page(page: 1, perPage: 18) {" +
     "media(type: ANIME, sort: $sort, search: $search) {" +
-    "id idMal title { romaji english } coverImage { extraLarge large } averageScore meanScore popularity episodes format status genres trailer { id site } externalLinks { url site } } } }";
+    "id idMal title { romaji english } coverImage { extraLarge large } averageScore meanScore popularity seasonYear episodes format status genres description(asHtml: false) trailer { id site } externalLinks { url site } } } }";
   function anilistBrowse(opts) {
     opts = opts || {};
     var sort = opts.sort || ["TRENDING_DESC"];
