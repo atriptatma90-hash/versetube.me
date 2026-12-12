@@ -794,26 +794,18 @@ var VT = (function () {
      anchored to the topbar's page position (absolute in the document),
      so they scroll away with the page instead of sticking to screen. */
   function positionWinterChrome() {
-    if ((window.scrollY || 0) > 30) return;
-    var sy = window.scrollY || document.documentElement.scrollTop || 0;
-    var sx = window.scrollX || 0;
-    var r = null;
-    var pill = document.querySelector(".pill-nav");
-    if (pill) { var pr = pill.getBoundingClientRect(); if (pr.width > 0) r = pr; }
-    if (!r) {
-      var bar = document.querySelector(".topbar");
-      if (!bar) return;
-      r = bar.getBoundingClientRect();
-    }
-    var docTop = r.top + sy, docLeft = r.left + sx;
+    /* Garland lives inside the pill (desktop) or topbar (mobile) via CSS
+       anchoring — just re-parent it to the visible host on layout changes. */
     var lights = document.querySelector(".vt-lights");
-    if (lights) {
-      lights.style.top = (docTop + r.height - 3) + "px";
-      lights.style.left = (docLeft + 28) + "px";
-      lights.style.width = Math.max(120, r.width - 56) + "px";
+    if (!lights) return;
+    var pill = document.querySelector(".pill-nav");
+    var host = null;
+    if (pill && pill.getBoundingClientRect().width > 0) host = pill;
+    else host = document.querySelector(".topbar") || document.body;
+    if (host && lights.parentNode !== host) {
+      host.appendChild(lights);
+      lightsBuiltFor = 0;
     }
-    /* snowcap lives inside the pill itself (.vt-snowcap) — no separate
-       floating cap element, nothing detached above the pill */
   }
   /* Top chrome: hamburger + brand in the topbar, pill nav clone (desktop),
      mobile bottom-pill clone, hidden drawer sidebar with backdrop. */
@@ -1429,6 +1421,267 @@ var VT = (function () {
     }
     attempt(0);
   }
+  /* ---- live chat panel (ambient global chat, Re:Anime-style) ---- */
+  function initChat() {
+    if (document.querySelector(".re-chat-panel")) return;
+    var actions = document.querySelector(".topbar-actions");
+    var yt = document.querySelector(".yt-link");
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "vt-chat-btn";
+    btn.setAttribute("aria-label", "Open live chat");
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>';
+    if (actions) actions.insertBefore(btn, yt);
+    var panel = document.createElement("aside");
+    panel.className = "re-chat-panel";
+    panel.setAttribute("aria-label", "Live chat");
+    panel.innerHTML =
+      '<div class="chat-head"><span class="chat-globe">GLOBAL</span><span class="chat-count" id="chatCount">1,204 here</span>' +
+      '<span class="chat-head-btns">' +
+      '<button type="button" class="chat-iconbtn" id="chatRules" title="Community rules" aria-label="Community rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/></svg></button>' +
+      '<button type="button" class="chat-iconbtn" id="chatExpand" title="Expand" aria-label="Expand chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>' +
+      '<button type="button" class="chat-iconbtn" id="chatClose" title="Close" aria-label="Close chat">\u00d7</button>' +
+      "</span></div>" +
+      '<div class="chat-music"><div class="chat-music-row">' +
+      '<img class="chat-music-art" id="chatMusicArt" alt="">' +
+      '<div class="chat-music-txt"><strong id="chatTrackTitle">VerseTube Radio</strong><span id="chatTrackArtist">Lofi beats to watch anime to</span></div>' +
+      '<span class="chat-music-time" id="chatTrackTime">0:00</span>' +
+      '<span class="chat-eq" id="chatEq"><i></i><i></i><i></i><i></i></span>' +
+      '<button type="button" class="chat-music-btn" id="chatShuffle" title="Next track" aria-label="Next track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M21 3l-7.5 7.5M8 21H3v-5M3 21l7.5-7.5M16 21h5v-5M21 21l-7-7M21 3l-7 7"/></svg></button>' +
+      '<button type="button" class="chat-music-btn play" id="chatPlay" aria-label="Pause radio">\u275A\u275A</button>' +
+      '</div><div class="chat-music-bar"><i id="chatMusicFill"></i></div></div>' +
+      '<div class="chat-msgs" id="chatMsgs"></div>' +
+      '<form class="chat-inputrow" id="chatForm"><button type="button" class="chat-help" id="chatHelp" title="Chat help" aria-label="Chat help">?</button>' +
+      '<input class="chat-input" id="chatInput" placeholder="Sign in to chat" autocomplete="off" maxlength="240">' +
+      '<button type="submit" class="chat-send" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>';
+    document.body.appendChild(panel);
+    var msgs = panel.querySelector("#chatMsgs");
+    var input = panel.querySelector("#chatInput");
+    var countEl = panel.querySelector("#chatCount");
+    function scrollChat() {
+      if (msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 90) msgs.scrollTop = msgs.scrollHeight;
+    }
+    function timeOf(minsAgo) {
+      var d = new Date(Date.now() - (minsAgo || 0) * 60000);
+      var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2);
+      return hh + ":" + mm;
+    }
+    function msgEl(m) {
+      var d = document.createElement("div");
+      d.className = "chat-msg";
+      var av = "https://api.dicebear.com/9.x/adventurer/svg?seed=" + encodeURIComponent(m.seed || m.n);
+      var reply = m.reply ? '<span class="chat-reply">\u21AA <b>' + esc(m.reply.n) + "</b> " + esc(m.reply.t) + "</span>" : "";
+      var txt = esc(m.t).replace(/\[spoiler\]([\s\S]*?)\[\/spoiler\]/g, '<span class="chat-spoiler">$1</span>');
+      d.innerHTML = '<img class="chat-ava" src="' + av + '" alt="" loading="lazy">' +
+        '<div><div class="chat-name-row"><span class="chat-name' + (m.gold ? " gold" : "") + '"' + (m.gold ? "" : ' style="color:' + esc(m.c || "#e8e8ef") + '"') + ">" + esc(m.n) + "</span>" +
+        (m.badge ? '<span class="chat-badge">' + esc(m.badge) + "</span>" : "") +
+        '<span class="chat-time">' + timeOf(m.mins) + "</span></div>" + reply +
+        '<div class="chat-text">' + txt + "</div>" +
+        (m.reactions ? '<div class="chat-reactions"><span class="chat-reaction">\u2764 ' + m.reactions + "</span></div>" : "") +
+        "</div>";
+      return d;
+    }
+    var POOL = [
+      { n: "TitanSlayer99", c: "#38bdf8", seed: "Titan", badge: "\u2605", t: "that last episode cliffhanger tho \uD83D\uDE2D" },
+      { n: "KozukiFan", c: "#a3e635", seed: "Kozuki", t: "Gear 5 reveal still gives me chills every single rewatch" },
+      { n: "MakiZenith", c: "#f472b6", seed: "Maki", t: "[spoiler] nobody talk about the death scene yet [/spoiler] I cried for an hour" },
+      { n: "PierrotEnjoyer", c: "#fb923c", seed: "Pierrot", reply: { n: "KozukiFan", t: "Gear 5 reveal still gives me chills" }, t: "real. the drums of liberation go hard" },
+      { n: "WaifuWarrior", c: "#facc15", seed: "Waifu", gold: true, t: "OP with 1100 episodes and still peak fiction" },
+      { n: "ShinobiNoMono", c: "#a78bfa", seed: "Shinobi", t: "who wins, Goku or Gojo? wrong answers only" },
+      { n: "CloudGremlin", c: "#4ade80", seed: "Cloud", t: "the animation in this week's ep was actually insane" },
+      { n: "RamenIchiraku", c: "#fda4af", seed: "Ramen", reply: { n: "ShinobiNoMono", t: "who wins, Goku or Gojo?" }, t: "Gojo clears and it is not even close" },
+      { n: "BladeOfEmber", c: "#7dd3fc", seed: "Blade", badge: "\u2605", t: "just finished the manga, the anime is finally catching up" },
+      { n: "NoCapNami", c: "#fbbf24", seed: "Nami", t: "peak fiction is back today, no spoilers please" },
+      { n: "KagebunshinKai", c: "#c084fc", seed: "Kai", t: "[spoiler] he comes back next chapter, trust [/spoiler]" },
+      { n: "SakuraStorm", c: "#f9a8d4", seed: "Sakura", t: "Tsunade walked so Sakura could sprint" },
+      { n: "VoidWalker07", c: "#94a3b8", seed: "Void", t: "soundtrack this season is unmatched fr" }
+    ];
+    var seedMsgs = POOL.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 8);
+    seedMsgs.forEach(function (m, i) {
+      var mm = { n: m.n, c: m.c, seed: m.seed, badge: m.badge, gold: m.gold, reply: m.reply, t: m.t, mins: 42 - i * 5 };
+      if (Math.random() < 0.4) mm.reactions = 2 + Math.floor(Math.random() * 40);
+      msgs.appendChild(msgEl(mm));
+    });
+    try {
+      var mineSaved = JSON.parse(localStorage.getItem("vt-chatmine") || "[]");
+      mineSaved.forEach(function (m) { msgs.appendChild(msgEl(m)); });
+    } catch (e) {}
+    msgs.scrollTop = msgs.scrollHeight;
+    function scheduleNext() {
+      setTimeout(function () {
+        if (document.hidden) { scheduleNext(); return; }
+        var m = POOL[Math.floor(Math.random() * POOL.length)];
+        var mm = { n: m.n, c: m.c, seed: m.seed, badge: m.badge, gold: m.gold, reply: m.reply, t: m.t, mins: 0 };
+        if (Math.random() < 0.35) mm.reactions = 2 + Math.floor(Math.random() * 40);
+        function post() {
+          msgs.appendChild(msgEl(mm));
+          var all = msgs.querySelectorAll(".chat-msg");
+          while (all.length > 60) msgs.removeChild(all[0]);
+          scrollChat();
+          scheduleNext();
+        }
+        if (Math.random() < 0.55) {
+          var ty = document.createElement("div");
+          ty.className = "chat-typing";
+          ty.innerHTML = "<i></i><i></i><i></i>";
+          msgs.appendChild(ty);
+          scrollChat();
+          setTimeout(function () { ty.remove(); post(); }, 1100 + Math.random() * 900);
+        } else post();
+      }, 3800 + Math.random() * 5200);
+    }
+    scheduleNext();
+    var online = 117369;
+    setInterval(function () {
+      online = Math.max(900, online + Math.floor(Math.random() * 61) - 30);
+      countEl.textContent = online.toLocaleString() + " here";
+    }, 5000);
+    countEl.textContent = online.toLocaleString() + " here";
+    /* music bar */
+    var tracks = [
+      { t: "Lofi Beats to Watch Anime To", a: "VerseTube Radio" },
+      { t: "Midnight AMV Mix", a: "VerseTube Radio" },
+      { t: "Rainy Konoha Lo-fi", a: "VerseTube Radio" }
+    ];
+    var trackIdx = 0, playing = true, trackPos = 0, trackDur = 213;
+    var artEl = panel.querySelector("#chatMusicArt");
+    var titleEl = panel.querySelector("#chatTrackTitle");
+    var artistEl = panel.querySelector("#chatTrackArtist");
+    var timeEl2 = panel.querySelector("#chatTrackTime");
+    var fillEl = panel.querySelector("#chatMusicFill");
+    var eqEl = panel.querySelector("#chatEq");
+    var playBtn = panel.querySelector("#chatPlay");
+    function setTrack(i) {
+      trackIdx = (i + tracks.length) % tracks.length;
+      trackPos = 0;
+      titleEl.textContent = tracks[trackIdx].t;
+      artistEl.textContent = tracks[trackIdx].a;
+      var v = (window.VIDEOS || [])[trackIdx];
+      artEl.src = (v && v.thumb) || "/logo.png";
+    }
+    setTrack(0);
+    setInterval(function () {
+      if (!playing) return;
+      trackPos++;
+      if (trackPos >= trackDur) { setTrack(trackIdx + 1); return; }
+      timeEl2.textContent = Math.floor(trackPos / 60) + ":" + ("0" + (trackPos % 60)).slice(-2);
+      fillEl.style.width = (trackPos / trackDur * 100) + "%";
+    }, 1000);
+    playBtn.addEventListener("click", function () {
+      playing = !playing;
+      playBtn.textContent = playing ? "\u275A\u275A" : "\u25B6";
+      playBtn.setAttribute("aria-label", playing ? "Pause radio" : "Play radio");
+      eqEl.classList.toggle("paused", !playing);
+    });
+    panel.querySelector("#chatShuffle").addEventListener("click", function () { setTrack(trackIdx + 1); });
+    /* panel controls */
+    function closePanel() { panel.classList.remove("open"); }
+    panel.querySelector("#chatClose").addEventListener("click", closePanel);
+    panel.querySelector("#chatExpand").addEventListener("click", function () { panel.classList.toggle("wide"); });
+    function showRules() { toast("Be kind, no spam \u00b7 mark spoilers with [spoiler] tags"); }
+    panel.querySelector("#chatRules").addEventListener("click", showRules);
+    panel.querySelector("#chatHelp").addEventListener("click", showRules);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePanel(); });
+    btn.addEventListener("click", function () {
+      panel.classList.toggle("open");
+      if (panel.classList.contains("open")) { scrollChat(); setTimeout(function () { input.focus(); }, 200); }
+    });
+    msgs.addEventListener("click", function (e) {
+      var sp = e.target.closest ? e.target.closest(".chat-spoiler") : null;
+      if (sp) sp.classList.toggle("open");
+    });
+    panel.querySelector("#chatForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var v = input.value.trim();
+      if (!v) return;
+      var name = null;
+      try { name = localStorage.getItem("vt-chatname"); } catch (err) {}
+      if (!name) {
+        name = "Guest-" + Math.floor(1000 + Math.random() * 9000);
+        try { localStorage.setItem("vt-chatname", name); } catch (err) {}
+        toast("Posting as " + name);
+      }
+      var mine = { n: name, c: "#a3e635", seed: name, t: v, mins: 0 };
+      msgs.appendChild(msgEl(mine));
+      scrollChat();
+      input.value = "";
+      try {
+        var arr = JSON.parse(localStorage.getItem("vt-chatmine") || "[]");
+        arr.push(mine);
+        localStorage.setItem("vt-chatmine", JSON.stringify(arr.slice(-30)));
+      } catch (err) {}
+    });
+    if (/[?&]chat=1/.test(location.search)) panel.classList.add("open");
+  }
+  function initFooter() {
+    if (document.querySelector(".vt-footer")) return;
+    function pxMap(rows, pal) {
+      var by = {};
+      rows.forEach(function (r, y) {
+        for (var x = 0; x < r.length; x++) {
+          var ch = r.charAt(x);
+          if (!pal[ch]) continue;
+          (by[ch] = by[ch] || []).push([x, y, 1, 1]);
+        }
+      });
+      var s = "";
+      Object.keys(by).forEach(function (ch) { s += '<path fill="' + pal[ch] + '" d="' + pxRects(by[ch]) + '"/>'; });
+      return '<svg viewBox="0 0 ' + rows[0].length + " " + rows.length + '" shape-rendering="crispEdges" aria-hidden="true">' + s + "</svg>";
+    }
+    var tree = pxMap([
+      "....Y....",
+      "....G....",
+      "...GGG...",
+      "..GGGGG..",
+      ".GGGGGGG.",
+      "..GGGGG..",
+      ".GGGGGGG.",
+      "..GGGGG..",
+      "GGGGGGGGG",
+      "....B....",
+      "...BBB..."
+    ], { G: "#1f9d55", B: "#7c4a21", Y: "#ffd700" });
+    var snowman = pxMap([
+      "..WWW..",
+      ".WWWWW.",
+      ".KWKWK.",
+      "...OW..",
+      "..WWW..",
+      ".RRRRR.",
+      ".WWWWW.",
+      "WWWWWWW",
+      "WWWWWWW",
+      ".WWWWW."
+    ], { W: "#ffffff", K: "#14141c", R: "#e8384f", O: "#fb923c" });
+    function gift(box, rib) {
+      return pxMap([
+        "..YY...",
+        ".BBBBB.",
+        "BBBYBBB",
+        "BBBYBBB",
+        "BBBYBBB",
+        "BBBBBBB"
+      ], { B: box, Y: rib });
+    }
+    var ftr = document.createElement("footer");
+    ftr.className = "vt-footer";
+    ftr.setAttribute("aria-label", "VerseTube");
+    ftr.innerHTML =
+      '<div class="vt-foot-scene" aria-hidden="true">' +
+      '<span class="vt-foot-item sm">' + tree + "</span>" +
+      '<span class="vt-foot-item lg">' + tree + "</span>" +
+      '<span class="vt-foot-item man">' + snowman + "</span>" +
+      '<span class="vt-foot-logo"><span class="vt-foot-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14l11-7z" fill="#fff"/></svg></span>' +
+      '<span class="vt-foot-word"><span class="fw-a">VERSE</span><span class="fw-b">TUBE</span></span></span>' +
+      '<span class="vt-foot-item gift">' + gift("#e8384f", "#ffd700") + "</span>" +
+      '<span class="vt-foot-item gift sm">' + gift("#16a34a", "#ffffff") + "</span>" +
+      '<span class="vt-foot-item lg">' + tree + "</span>" +
+      '<span class="vt-foot-item sm">' + tree + "</span>" +
+      '<span class="vt-foot-ground"></span>' +
+      "</div>";
+    var main = document.querySelector("#main");
+    if (main && main.parentNode) main.parentNode.insertBefore(ftr, main.nextSibling);
+  }
   var winterStarted = false;
   function initWinter() {
     if (winterStarted || !document.body) return;
@@ -1441,6 +1694,8 @@ var VT = (function () {
     initChrome();
     positionWinterChrome();
     buildLights();
+    /* garland parent is set by positionWinterChrome (pill on desktop,
+       topbar on mobile) with CSS inset ends — always attached. */
     initSnowfall();
     initSanta();
     document.querySelectorAll(".navigation").forEach(function (nav) {
@@ -1457,6 +1712,8 @@ var VT = (function () {
     initShelfButtons();
     initScrollTop();
     autoVideos();
+    initChat();
+    initFooter();
     var layoutParam = /[?&]layout=(re-blue|re-green|re|std)/.exec(location.search);
     var storedLayout = "std";
     try { storedLayout = localStorage.getItem("vt-layout") || "std"; } catch (e) {}
