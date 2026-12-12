@@ -2,7 +2,7 @@
    sticky icon sidebar + workspace topbar, theme tokens, panels, cards,
    filter tabs, layout switch, tabbed detail dialog, toast. */
 @charset "UTF-8";
-@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:ital,wght@1,800&family=Montserrat:ital,wght@1,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:ital,wght@1,800&family=Montserrat:ital,wght@1,900&family=Permanent+Marker&display=swap');
 :root{
   --bg:#0f0e14;--surface:#1a1626;--soft:#241d33;--hover:#2e2540;
   --text:#f5f1ff;--muted:#b3a8c9;--faint:#9a8fb2;
@@ -451,6 +451,7 @@ body.re-mode.re-blue .vt-foot-mark{background:linear-gradient(135deg,#38bdf8,#25
 .vt-foot-word{font-family:"Montserrat","Arial Black",system-ui,sans-serif;font-style:italic;font-weight:900;font-size:24px;letter-spacing:-1px;line-height:1;white-space:nowrap}
 .vt-foot-word .fw-a{color:#fff}
 .vt-foot-word .fw-b{color:var(--accent)}
+.short-card .info .short-meta{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ---- browse grid sizing overrides (text/landscape cards stay readable) ---- */
 #arcGrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 #videoGrid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
@@ -589,7 +590,7 @@ body.re-mode{--bg:#050506;--surface:#0c0c0e;--soft:#131316;--hover:#1b1b1f;--tex
 body.re-mode.re-blue{--accent:#38bdf8;--accent-soft:#0b2a3a;--primary:#2563eb;--primary-hover:#0284c7}
 body.re-mode .brand-mark{display:none}
 body.re-mode .brand span{font-style:normal}
-body.re-mode .vr-logo-re{color:#a3e635;font-family:"Barlow Condensed","Archivo Black",system-ui,sans-serif;font-style:italic;font-weight:800;font-size:38px;letter-spacing:-.5px;display:inline-block}
+body.re-mode .vr-logo-re{color:#a3e635;font-family:"Permanent Marker","Barlow Condensed",cursive;font-style:normal;font-weight:400;font-size:34px;letter-spacing:-1px;display:inline-block;transform:rotate(-3deg)}
 body.re-mode.re-blue .vr-logo-re{color:#38bdf8}
 body.re-mode .vr-logo-slash{display:inline-block;width:5px;height:52px;background:linear-gradient(180deg,var(--accent),#65a30d);transform:skewX(-24deg) rotate(6deg);margin:0 -2px;vertical-align:-13px;border-radius:3px}
 body.re-mode.re-blue .vr-logo-slash{background:linear-gradient(180deg,var(--accent),#2563eb)}

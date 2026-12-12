@@ -311,7 +311,7 @@
       shelf.innerHTML = shorts.map(function (v) {
         return '<div class="short-card" data-yt="' + VT.esc(v.id) + '">' +
           '<div class="thumb"><img src="' + VT.esc(v.thumb) + '" alt="' + VT.esc(v.title) + '" loading="lazy" onerror="VT.thumbFail(this)"></div>' +
-          '<div class="info"><div class="title">' + VT.esc(v.title) + "</div></div></div>";
+          '<div class="info"><div class="title">' + VT.esc(v.title) + '</div><div class="short-meta">' + VT.esc([v.views, v.ago].filter(Boolean).join(" \u00b7 ")) + "</div></div></div>";
       }).join("");
       bindCards(shelf, "[data-yt]", function (e) { VT.Player.open(e.currentTarget.getAttribute("data-yt")); });
     }

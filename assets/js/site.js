@@ -1356,9 +1356,11 @@ var VT = (function () {
     if (d < 86400) return Math.round(d / 3600) + " hours ago";
     var days = Math.floor(d / 86400);
     if (days === 1) return "Yesterday";
-    if (days < 30) return days + " days ago";
-    var mo = Math.floor(days / 30);
-    return mo === 1 ? "1 month ago" : mo + " months ago";
+    if (days < 7) return days + " days ago";
+    if (days < 30) { var w = Math.floor(days / 7); return w === 1 ? "1 week ago" : w + " weeks ago"; }
+    if (days < 365) { var mo = Math.floor(days / 30); return mo === 1 ? "1 month ago" : mo + " months ago"; }
+    var y = Math.floor(days / 365);
+    return y === 1 ? "1 year ago" : y + " years ago";
   }
   function decodeXMLEntities(s) {
     var t = document.createElement("textarea");
@@ -1397,7 +1399,8 @@ var VT = (function () {
     try { cached = JSON.parse(localStorage.getItem("vt:autoVideos") || "null"); } catch (e) {}
     if (cached && cached.v && cached.v.length) {
       mergeAutoVideos(cached.v);
-      if (Date.now() - cached.t < 15 * 60e3) return;
+      applyStatsCache();
+      if (Date.now() - cached.t < 15 * 60e3) { refreshStats(); return; }
     }
     var feed = "https://www.youtube.com/feeds/videos.xml?channel_id=" + YT_CHANNEL_ID;
     var urls = [
@@ -1420,6 +1423,64 @@ var VT = (function () {
       }).catch(function () { if (to) clearTimeout(to); attempt(i + 1); });
     }
     attempt(0);
+    refreshStats();
+  }
+  function statsCacheGet() {
+    try { return JSON.parse(localStorage.getItem("vt:statsCache") || "null"); } catch (e) { return null; }
+  }
+  function applyStatsCache() {
+    var c = statsCacheGet();
+    if (!c || !c.m) return;
+    (window.VIDEOS || []).forEach(function (v) {
+      var s = c.m[v.id];
+      if (s) { if (s.v) v.views = s.v; if (s.a) v.ago = s.a; if (s.d) v.duration = s.d; }
+    });
+  }
+  function isoDurationYT(iso) {
+    var m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || "");
+    if (!m) return "";
+    var h = +m[1] || 0, mi = +m[2] || 0, sec = +m[3] || 0;
+    var mm = h ? h + ":" + ("0" + mi).slice(-2) : String(mi);
+    return mm + ":" + ("0" + sec).slice(-2);
+  }
+  function refreshStats() {
+    var c = statsCacheGet();
+    if (c && c.t && Date.now() - c.t < 24 * 3600e3) return;
+    var rssIds = {};
+    try { var ac = JSON.parse(localStorage.getItem("vt:autoVideos") || "null"); ((ac && ac.v) || []).forEach(function (v) { rssIds[v.id] = 1; }); } catch (e) {}
+    var targets = (window.VIDEOS || []).filter(function (v) { return !rssIds[v.id]; }).slice(0, 24);
+    if (!targets.length) return;
+    var found = {};
+    function saveAndDispatch() {
+      var map = (c && c.m) || {};
+      Object.keys(found).forEach(function (k) { map[k] = found[k]; });
+      try { localStorage.setItem("vt:statsCache", JSON.stringify({ t: Date.now(), m: map })); } catch (e) {}
+      applyStatsCache();
+      window.dispatchEvent(new CustomEvent("vt:videos"));
+    }
+    function viaLemnos() {
+      return fetch("https://vt-proxy-xi.vercel.app/api/proxy?url=" + encodeURIComponent("https://yt.lemnoslife.com/videos?part=snippet,statistics&id=" + targets.map(function (v) { return v.id; }).join(",")))
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (j) {
+          (j.items || []).forEach(function (it) {
+            found[it.id] = { v: fmtViewsYT(it.statistics && it.statistics.viewCount), a: fmtAgoYT(it.snippet && it.snippet.publishedAt), d: isoDurationYT(it.snippet && it.snippet.duration) };
+          });
+          if (!Object.keys(found).length) throw new Error("empty");
+        });
+    }
+    function viaPipedOne(v) {
+      return fetch("https://vt-proxy-xi.vercel.app/api/proxy?url=" + encodeURIComponent("https://pipedapi.kavin.rocks/streams/" + v.id)).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      }).then(function (j) {
+        found[v.id] = { v: fmtViewsYT(j.views), a: fmtAgoYT(j.uploadDate), d: j.duration ? (Math.floor(j.duration / 60) + ":" + ("0" + (j.duration % 60)).slice(-2)) : "" };
+      }).catch(function () {});
+    }
+    viaLemnos().catch(function () {
+      var seq = Promise.resolve();
+      targets.forEach(function (v) { seq = seq.then(function () { return viaPipedOne(v); }); });
+      return seq;
+    }).then(saveAndDispatch).catch(function () { saveAndDispatch(); });
   }
   /* ---- live chat panel (ambient global chat, Re:Anime-style) ---- */
   function initChat() {
