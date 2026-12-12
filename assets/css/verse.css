@@ -475,7 +475,7 @@ body.re-mode .intro.has-spot{width:auto;margin:-96px -32px 24px;border-radius:0;
 .vt-foot-logo{display:flex;align-items:center;gap:9px;padding:0 8px}
 .vt-foot-mark{position:relative;width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#a3e635,#16a34a);display:grid;place-items:center;flex:none}
 .vt-foot-mark svg{width:18px;height:18px}
-body.re-mode.re-blue .vt-foot-mark{background:linear-gradient(135deg,#38bdf8,#2563eb)}
+body.re-mode.re-blue .vt-foot-mark,body.ice-blue .vt-foot-mark{background:linear-gradient(135deg,#38bdf8,#2563eb)}
 .vt-foot-mark::before{content:"";position:absolute;top:-6px;left:-3px;width:21px;height:11px;background:#e8384f;border-radius:11px 11px 4px 4px;transform:rotate(-18deg)}
 .vt-foot-mark::after{content:"";position:absolute;top:-9px;left:15px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #00000014}
 .vt-foot-word{line-height:1;white-space:nowrap;display:flex;align-items:baseline}
@@ -638,15 +638,12 @@ body.re-blue .re-color-toggle .dot-b{box-shadow:0 0 0 2px #ffffff66}
 /* ---- Re:Anime mode (full alternative layout) ---- */
 body.re-mode{--bg:#050506;--surface:#0c0c0e;--soft:#131316;--hover:#1b1b1f;--text:#f5f5f4;--muted:#a3a3ad;--faint:#71717a;--border:#232328;--input-border:#3f3f46;--accent:#a3e635;--accent-soft:#1d2b08;--primary:#16a34a;--primary-hover:#15803d;--shadow:0 12px 36px #00000090;color-scheme:dark;background:#050506}
 body.re-mode.re-blue{--accent:#38bdf8;--accent-soft:#0b2a3a;--primary:#2563eb;--primary-hover:#0284c7}
-.brand .vr-logo-re{color:#a3e635;font-family:"Permanent Marker","Barlow Condensed",cursive;font-style:normal;font-weight:400;font-size:27px;letter-spacing:-1px;display:inline-block;transform:rotate(-3deg)}
+.brand .vr-logo-re{color:var(--accent);font-family:"Permanent Marker","Barlow Condensed",cursive;font-style:normal;font-weight:400;font-size:27px;letter-spacing:-1px;display:inline-block;transform:rotate(-3deg)}
 .brand .vr-logo-tube{color:#fff;font-family:"Barlow Condensed","Archivo Black",system-ui,sans-serif;font-style:italic;font-weight:800;font-size:31px;letter-spacing:-.5px;display:inline-block;margin-left:1px;position:relative}
-.brand .vr-logo-tube::after{content:"\2726";color:#a3e635;font-size:12px;vertical-align:super;margin-left:2px;font-style:normal}
-body.re-blue .brand .vr-logo-re{color:#38bdf8}
-body.re-blue .brand .vr-logo-tube::after{color:#38bdf8}
+.brand .vr-logo-tube::after{content:"\2726";color:var(--accent);font-size:12px;vertical-align:super;margin-left:2px;font-style:normal}
 body.re-mode .brand-mark{display:none}
 body.re-mode .brand span{font-style:normal}
-body.re-mode .vr-logo-re{color:#a3e635;font-family:"Permanent Marker","Barlow Condensed",cursive;font-style:normal;font-weight:400;font-size:34px;letter-spacing:-1px;display:inline-block;transform:rotate(-3deg)}
-body.re-mode.re-blue .vr-logo-re{color:#38bdf8}
+body.re-mode .vr-logo-re{color:var(--accent);font-family:"Permanent Marker","Barlow Condensed",cursive;font-style:normal;font-weight:400;font-size:34px;letter-spacing:-1px;display:inline-block;transform:rotate(-3deg)}
 body.re-mode .vr-logo-slash{display:none}
 body.re-mode .vr-logo-tube{color:#fff;font-family:"Barlow Condensed","Archivo Black",system-ui,sans-serif;font-style:italic;font-weight:800;font-size:38px;letter-spacing:-.5px;display:inline-block}
 body.re-mode .vr-logo-tag{display:block;font-size:7.5px;letter-spacing:3.2px;color:#8b8b93;font-weight:700;font-style:normal;margin-top:1px}
