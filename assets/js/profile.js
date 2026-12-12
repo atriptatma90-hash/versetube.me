@@ -164,8 +164,11 @@
       if (a) a.openDialog("signin");
     });
     // live preview for editor controls
-    document.querySelectorAll("[data-effect],[data-nameanim],[data-cardanim]").forEach(function (b) {
+    document.querySelectorAll("[data-effect],[data-nameanim],[data-cardanim],[data-grad]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (b.parentElement) {
+          b.parentElement.querySelectorAll("button").forEach(function (x) { x.classList.toggle("active", x === b); });
+        }
         var card = document.getElementById("profileCard");
         var name = (document.getElementById("pfName") || {}).value || "Your name";
         var data = {

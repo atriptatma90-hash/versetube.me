@@ -94,6 +94,7 @@
     dlg.className = "vt-feedback-dlg vt-auth-dlg";
     dlg.innerHTML =
       '<form id="vtAuthForm" method="dialog">' +
+      '<div class="vt-auth-notice" id="authNotice" hidden>Sign-in is not configured yet. Add the Firebase config to enable accounts.</div>' +
       '<div class="vt-auth-tabs"><button type="button" class="vt-auth-tab on" data-mode="signin">Sign in</button><button type="button" class="vt-auth-tab" data-mode="signup">Create account</button></div>' +
       '<label class="fb-label" id="authNameRow" style="display:none">Display name<input class="fb-input" id="authName" type="text" maxlength="30" autocomplete="name"></label>' +
       '<label class="fb-label">Email<input class="fb-input" id="authEmail" type="email" required autocomplete="email"><span class="fb-paste-row"><button type="button" class="button" data-paste-target="authEmail">Paste</button></span></label>' +
@@ -211,6 +212,8 @@
   function openDialog(mode) {
     var dlg = buildDialog();
     if (dlg._setMode) dlg._setMode(mode || "signin");
+    var notice = dlg.querySelector("#authNotice");
+    if (notice) notice.hidden = configured();
     if (typeof dlg.showModal === "function") { try { dlg.showModal(); } catch (e) { dlg.setAttribute("open", ""); } }
     else dlg.setAttribute("open", "");
     setTimeout(function () {
