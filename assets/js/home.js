@@ -10,7 +10,7 @@
 
   /* --- Spotlight hero: auto-rotating trending banner behind the intro,
      ambient-blur layer + sharp layer crossfading, dot-fill progress,
-     swipe/hover pause (cinejoy-style hero) --- */
+     swipe/hover pause (default-style hero) --- */
   function initSpotlight(list) {
     var intro = document.querySelector(".intro");
     if (!intro || !list || list.length < 2) return;
@@ -120,7 +120,10 @@
     }
     function setSlideImg(s, url) {
       s.querySelectorAll("img").forEach(function (im) {
-        if (im.getAttribute("src") !== url) im.src = url;
+        if (im.getAttribute("src") !== url) {
+          im.src = url;
+          if (im.classList.contains("spot-sharp")) { try { im.fetchPriority = "high"; } catch (e) {} }
+        }
       });
     }
     slides.forEach(function (a, i) {
@@ -129,10 +132,14 @@
       s.className = "spot-slide" + (i === 0 ? " on" : "");
       s.innerHTML = '<img class="spot-amb" alt="" referrerpolicy="no-referrer"><img class="spot-sharp" alt="" referrerpolicy="no-referrer">';
       layer.appendChild(s);
-      setSlideImg(s, a.coverImage.extraLarge || a.coverImage.large);
+      s._imgUrl = a.bannerImage || a.coverImage.extraLarge || a.coverImage.large;
+      if (i === 0) setSlideImg(s, s._imgUrl);
       if (a.id) {
         VT.anilistAnime(null, a.id).then(function (r) {
-          if (r.anime && r.anime.bannerImage) setSlideImg(s, r.anime.bannerImage);
+          if (r.anime && r.anime.bannerImage) {
+            s._imgUrl = r.anime.bannerImage;
+            if (s.classList.contains("on")) setSlideImg(s, s._imgUrl);
+          }
         }).catch(function () {});
       }
       var b = document.createElement("button");
@@ -165,7 +172,10 @@
     var idx = 0, timer = null, paused = false;
     var DUR = 6000;
     function render() {
-      layer.querySelectorAll(".spot-slide").forEach(function (s, i) { s.classList.toggle("on", i === idx); });
+      layer.querySelectorAll(".spot-slide").forEach(function (s, i) {
+        s.classList.toggle("on", i === idx);
+        if (i === idx && s._imgUrl) setSlideImg(s, s._imgUrl);
+      });
       dots.querySelectorAll(".spot-dot").forEach(function (d, i) {
         d.classList.toggle("on", i === idx);
         d.innerHTML = (i === idx && !reduced) ? '<i style="animation-duration:' + DUR + 'ms"></i>' : "";
@@ -342,7 +352,7 @@
     bindCards(grid, "[data-arc]", function () { location.href = "/stories"; });
   }
 
-  /* --- Top 10 today: giant outlined ranks behind posters (cinejoy-style) --- */
+  /* --- Top 10 today: giant outlined ranks behind posters (default-style) --- */
   function renderTop10() {
     var row = document.getElementById("homeTop10");
     if (!row) return;

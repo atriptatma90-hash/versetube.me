@@ -109,7 +109,7 @@ var VT = (function () {
     var t = String(wikitext || "");
     t = t.replace(/<!--[\s\S]*?-->/g, "");
     // {{Nihongo|English|kanji|romaji}} holds the readable title: keep it.
-    t = t.replace(/\{\{[Nn]ihongo\|([^}|{\n]+)[^}]*\}\}/g, "$1");
+    t = t.replace(/\{\{(?:[Nn]ihongo|[Tt]ranslation)\|([^}|{\n]+)[^}]*\}\}/g, "$1");
     // File/Image/Category links carry no article text: drop them whole.
     t = t.replace(/\[\[(File|Image|Category|Special|Help|Template):[^\]]*\]\]/gi, " ");
     // Strip remaining templates iteratively (infoboxes nest).
@@ -132,7 +132,7 @@ var VT = (function () {
       if (/[.!?]"?$/.test(ln) && cur.length > 120) { paras.push(cur); cur = ""; if (paras.length >= 3) break; }
     }
     if (cur && paras.length < 3) paras.push(cur);
-    var out = paras.join("\n\n").replace(/[ \t]{2,}/g, " ").trim();
+    var out = paras.join("\n\n").replace(/[ \t]{2,}/g, " ").replace(/ — /g, ": ").replace(/—/g, ": ").trim();
     if (out.length > (maxChars || 1400)) out = out.slice(0, maxChars || 1400).replace(/\s+\S*$/, "") + "…";
     return out;
   }
@@ -378,6 +378,7 @@ var VT = (function () {
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
       .replace(/'''?/g, "")
       .replace(/__(.*?)__/g, "$1")
+      .replace(/ — /g, ": ").replace(/—/g, ": ")
       .replace(/(^|[\s(])_([^_\n]+)_(?=[\s.,;:!?)]|$)/g, "$1$2")
       .replace(/\n{3,}/g, "\n\n")
       .replace(/[ \t]+\n/g, "\n")
@@ -390,7 +391,7 @@ var VT = (function () {
 
   /* Display name for a live AniList character. AniList stores given-name
      first, but some series use family-name first in English (One Piece
-     "Monkey D. Luffy", Dragon Ball "Son Goku") — reorder for those. */
+     "Monkey D. Luffy", Dragon Ball "Son Goku"): reorder for those. */
   function charName(c) {
     var n = (c && c.name) || {};
     var series = (c && c.series) || "";
@@ -887,7 +888,7 @@ var VT = (function () {
       rb.className = "re-mode-toggle topbar-btn";
       rb.textContent = "THEME";
       rb.setAttribute("aria-pressed", document.body.classList.contains("re-mode") ? "true" : "false");
-      rb.setAttribute("aria-label", "Switch theme (VerseTube / Re:Anime green / blue)");
+      rb.setAttribute("aria-label", "Switch layout");
       rb.setAttribute("title", "Switch theme");
       rb.addEventListener("click", cycleLayout);
       actionsEl.insertBefore(rb, yt);
@@ -1165,6 +1166,16 @@ var VT = (function () {
       el.style.transitionDelay = ((i % 6) * 45) + "ms";
       revealIO.observe(el);
     });
+    /* Safety: reveal anything already in view if IO never fires (headless, print, odd webviews). */
+    setTimeout(function () {
+      (root || document).querySelectorAll(".media-card.rev,.short-card.rev,.wall-card.rev,.section-top.rev").forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) {
+          el.classList.add("in");
+          setTimeout(function () { el.classList.remove("rev"); el.classList.remove("in"); el.style.transitionDelay = ""; }, 750);
+        }
+      });
+    }, 1500);
   }
   function initDragScroll() {
     var shelf = null, startX = 0, startY = 0, startL = 0, moved = false;
@@ -1305,12 +1316,12 @@ var VT = (function () {
     }
     if (on) initReMode();
     setTimeout(function () { placeGliders(); positionWinterChrome(); buildLights(); }, 60);
-    if (!silent) toast(mode === "re-blue" ? "Re:Anime layout (blue)" : mode === "re-green" ? "Re:Anime layout (green)" : "VerseTube layout");
+    if (!silent) toast(mode === "re-blue" ? "Cool layout (blue)" : mode === "re-green" ? "Cool layout (green)" : "Default layout");
   }
   function setReMode(on, silent) { setLayoutMode(on ? "re-green" : "std", silent); }
   function cycleLayout() {
-    /* THEME toggles Cinejoy (std) <-> Re:Anime only; green/blue is the
-       separate dots toggle inside Re:Anime mode. */
+    /* THEME toggles Default (std) <-> Cool only; green/blue is the
+       separate dots toggle inside Cool mode. */
     setLayoutMode(document.body.classList.contains("re-mode") ? "std" : "re-green");
   }
   function syncRailActive() {
@@ -1864,7 +1875,7 @@ var VT = (function () {
     });
   }
 
-  /* ---- live chat panel (ambient global chat, Re:Anime-style) ---- */
+  /* ---- live chat panel (ambient global chat, Cool-style) ---- */
   function initChat() {
     if (document.querySelector(".re-chat-panel")) return;
     var actions = document.querySelector(".topbar-actions");
@@ -2472,8 +2483,8 @@ var VT = (function () {
       mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
     }
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initWinter);
-  else setTimeout(initWinter, 0); /* after the VT assignment below completes */
+  if (document.readyState === "complete") setTimeout(initWinter, 0);
+  else document.addEventListener("DOMContentLoaded", initWinter);
 
   /* ---------- nav active state + footer year ---------- */
   function initNav(page) {

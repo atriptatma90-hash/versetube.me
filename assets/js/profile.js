@@ -252,13 +252,21 @@
         done();
       }
     });
-    var a = auth();
-    if (a) a.onChange(function (state) {
-      if (uid) initPublic(uid);
-      else initEditor(state);
-      renderMembers();
-    });
-    else if (uid) initPublic(uid);
+    var tries = 0;
+    (function trySubscribe() {
+      var a = auth();
+      if (a) {
+        a.onChange(function (state) {
+          if (uid) initPublic(uid);
+          else initEditor(state);
+          renderMembers();
+        });
+      } else if (tries++ < 60) {
+        setTimeout(trySubscribe, 50);
+      } else if (uid) {
+        initPublic(uid);
+      }
+    })();
     var top = document.getElementById("topSearch");
     if (top) top.addEventListener("keydown", function (e) {
       if (e.key === "Enter" && top.value.trim()) location.href = "/characters?q=" + encodeURIComponent(top.value.trim());

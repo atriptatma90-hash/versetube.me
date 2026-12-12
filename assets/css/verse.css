@@ -28,7 +28,7 @@
   --green:#247046;--green-soft:#eaf4ed;--red:#b53131;--red-soft:#fff0ee;--orange:#885519;--orange-soft:#fbf0df;
   --shadow:0 4px 16px #00000010;color-scheme:light;
 }
-/* Midnight: pure-black streaming theme (Re:Anime-style) */
+/* Midnight: pure-black streaming theme (Cool-style) */
 :root[data-theme="re"]{
   --bg:#050506;--surface:#0c0c0e;--soft:#131316;--hover:#1b1b1f;
   --text:#f5f5f4;--muted:#a3a3ad;--faint:#71717a;--border:#232328;--input-border:#3f3f46;
@@ -335,7 +335,7 @@ button,a,.media-card,.short-card,.wall-card{touch-action:manipulation}
   .filter-tabs>button{flex:none;min-height:42px;scroll-snap-align:start}
   .nav-button:active{background:var(--hover)}
 }
-/* ---- mobile: floating glass pill nav (cinejoy-style) ---- */
+/* ---- mobile: floating glass pill nav (default-style) ---- */
 @media(max-width:620px){
   .sidebar{padding:10px 12px 2px}
   .mobile-pill-nav{position:fixed;left:0;right:0;bottom:0;transform:none;display:flex;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));width:100%;background:#0a0a0cf2;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:0 -12px 34px #0008;z-index:60}
@@ -359,7 +359,7 @@ button,a,.media-card,.short-card,.wall-card{touch-action:manipulation}
 .hw-row dt{color:var(--muted);font-weight:700;font-size:11px;letter-spacing:1px;text-transform:uppercase;padding-top:2px}
 .hw-row dd{margin:0;color:var(--text);line-height:1.55;overflow-wrap:anywhere}
 @media(max-width:620px){.hw-row{grid-template-columns:104px minmax(0,1fr)}}
-/* ---- cinejoy integrations: spotlight hero, scroll-top, toast fill, shelf arrows, image fade ---- */
+/* ---- default integrations: spotlight hero, scroll-top, toast fill, shelf arrows, image fade ---- */
 .intro.has-spot{position:relative;width:100vw;margin-left:calc(50% - 50vw);margin-top:-32px;margin-bottom:24px;border-radius:0;overflow:hidden;padding:36px max(32px,calc(50vw - 560px)) 110px;border:0;border-bottom:1px solid var(--border);background:var(--surface);min-height:60vh;align-items:flex-end}
 .intro.has-spot .actions-row{display:none}
 body.over-hero .topbar{background:transparent !important;border-bottom-color:transparent !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
@@ -416,7 +416,7 @@ body.over-hero .brand img{box-shadow:none;border-radius:0;background:transparent
   .detail-tabs{gap:18px;padding:0 16px}
   .detail-shell::before{content:"";display:block;width:40px;height:4px;border-radius:99px;background:var(--input-border);margin:10px auto 0;flex:none}
 }
-/* ---- home rows: cinejoy-style poster shelves ---- */
+/* ---- home rows: default-style poster shelves ---- */
 #homeAnime,#homeChars,#homeArcs,#homeVideos{display:flex;overflow-x:auto;gap:14px;scroll-snap-type:x proximity;overscroll-behavior-x:contain;padding:4px 2px 14px;scrollbar-width:none}
 #homeAnime::-webkit-scrollbar,#homeChars::-webkit-scrollbar,#homeArcs::-webkit-scrollbar,#homeVideos::-webkit-scrollbar{display:none}
 #homeAnime>*,#homeChars>*{flex:0 0 188px;scroll-snap-align:start}
@@ -467,7 +467,7 @@ body.over-hero .brand img{box-shadow:none;border-radius:0;background:transparent
 @media(max-width:620px){.spot-info{left:20px;bottom:64px;max-width:calc(100% - 40px)}.spot-arrow{display:none}.spot-logo{font-size:clamp(30px,9vw,44px)}}
 body.re-mode .intro.has-spot{width:auto;margin:-96px -32px 24px;border-radius:0;border-left:0;border-right:0;border-top:0;min-height:56vh;padding:132px 32px 96px}
 @media(max-width:620px){body.re-mode .intro.has-spot{margin:-16px -16px 20px;padding:26px 16px 96px;min-height:48vh}}
-/* ---- pixel footer scene (cinejoy-style, logo only, no text blocks) ---- */
+/* ---- pixel footer scene (default-style, logo only, no text blocks) ---- */
 .vt-footer{margin-top:44px;padding:26px 20px 34px;overflow:hidden}
 .vt-foot-scene{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:14px;padding-bottom:9px;max-width:620px;margin:0 auto}
 .vt-foot-item{display:block;line-height:0}
@@ -495,7 +495,7 @@ body.re-mode.re-blue .vt-foot-mark,body.ice-blue .vt-foot-mark{background:linear
   #arcGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   #videoGrid:not(.list){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-/* ---- drawer sidebar + top pill nav (cinejoy chrome) ---- */
+/* ---- drawer sidebar + top pill nav (default chrome) ---- */
 .shell{display:block}
 .sidebar{position:fixed;top:0;left:0;height:100dvh;width:262px;z-index:90;transform:translateX(-105%);transition:transform .35s cubic-bezier(.3,1,.3,1);box-shadow:24px 0 60px #0008}
 body.side-open .sidebar{transform:none}
@@ -531,7 +531,7 @@ body.side-open .vt-side-backdrop{opacity:1;pointer-events:auto}
 @media(max-width:620px){
   .vt-burger{position:fixed;top:10px;left:12px;z-index:66}
 }
-/* ---- live chat panel (Re:Anime global chat) ---- */
+/* ---- live chat panel (Cool global chat) ---- */
 .vt-chat-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--soft);color:var(--muted);display:grid;place-items:center;flex:none;cursor:pointer}
 .vt-chat-btn:hover{color:var(--text);background:var(--hover)}
 .vt-chat-btn svg{width:18px;height:18px}
@@ -643,7 +643,7 @@ body.re-blue .re-color-toggle .dot-b{box-shadow:0 0 0 2px #ffffff66}
 .rate-chips{display:flex;flex-wrap:wrap;gap:8px}
 .rate-chip{border:1px solid var(--border);background:var(--surface);color:var(--accent);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;text-decoration:none}
 .rate-chip:hover{background:var(--hover)}
-/* ---- Re:Anime mode (full alternative layout) ---- */
+/* ---- Cool mode (full alternative layout) ---- */
 body.re-mode{--bg:#050506;--surface:#0c0c0e;--soft:#131316;--hover:#1b1b1f;--text:#f5f5f4;--muted:#a3a3ad;--faint:#71717a;--border:#232328;--input-border:#3f3f46;--accent:#a3e635;--accent-soft:#1d2b08;--primary:#16a34a;--primary-hover:#15803d;--shadow:0 12px 36px #00000090;color-scheme:dark;background:#050506}
 body.re-mode.re-blue{--accent:#38bdf8;--accent-soft:#0b2a3a;--primary:#2563eb;--primary-hover:#0284c7}
 .brand .vr-logo-re{color:var(--accent);font-family:"Permanent Marker","Barlow Condensed",cursive;font-style:normal;font-weight:400;font-size:27px;letter-spacing:-1px;display:inline-block;transform:rotate(-3deg)}
@@ -1001,7 +1001,7 @@ html,body{overflow-x:clip}
 }
 @media(max-width:620px){.news-item{padding:12px}.news-title{font-size:15px}.news-thumbwrap{width:76px;height:60px;border-radius:10px}}
 @media(max-width:620px){.bgm-caret{display:none}.bgm-btn{width:34px;height:34px}.mobile-search-btn{display:none}}
-/* ---- ice accent toggle (Cinejoy blue/green; Re:Anime uses re-green/re-blue) ---- */
+/* ---- ice accent toggle (Default blue/green; Cool uses re-green/re-blue) ---- */
 body.ice-green:not(.re-mode){--accent:#a3e635;--accent-soft:#1d2b08;--primary:#16a34a;--primary-hover:#15803d}
 body.ice-blue:not(.re-mode){--accent:#38bdf8;--accent-soft:#0b2a3a;--primary:#2563eb;--primary-hover:#0284c7}
 /* desktop top pill: Characters/Stories live in the sidebar drawer only */
@@ -1092,6 +1092,25 @@ body:has(.re-chat-panel.open) .chat-ticker.show,body:has(.re-chat-panel.open) .n
 .news-ticker[data-src="ac"] .news-tick-name{color:#c084fc}
 .news-ticker[data-src="mal"] .news-tick-name{color:#60a5fa}
 .news-tick-ava{border-radius:9px}
+.chat-ticker-text,.news-tick-text{min-width:0}
+.chat-ticker-name{flex:none}
+@media(max-width:1500px){
+  .vt-auth-name{display:none}
+  .topbar{gap:10px;padding:0 18px}
+  .topbar-actions{gap:6px}
+}
+@media(max-width:1350px){.pill-nav .nav-button{padding:8px 11px}}
+@media(max-width:1300px){
+  .topbar-actions .kbd-hint,.topbar-actions .vt-about-btn,.bgm-caret{display:none}
+}
+@media(max-width:1150px){
+  .pill-nav{display:none!important}
+  .breadcrumb{display:flex}
+}
+@media(max-width:860px){
+  .breadcrumb{display:none}
+  .theme-select{display:none}
+}
 /* ---- sidebar rows (KotoPlay-style flat, fancy glass) ---- */
 .sidebar{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--accent) transparent}
 .sidebar::-webkit-scrollbar{width:5px}
