@@ -2,7 +2,7 @@
    + tabbed detail with synopsis, characters and VerseTube videos. */
 (function () {
   "use strict";
-  var mode = "featured", searchQ = "", searchTimer = null;
+  var mode = "trending", searchQ = "", searchTimer = null;
 
   function artHTML(letter) {
     return '<div class="card-art portrait"><div class="letter-fallback">' + VT.esc(letter) + "</div></div>";
@@ -25,7 +25,7 @@
   }
 
   function showSkeleton(grid) {
-    grid.innerHTML = ['3/4', '3/4', '3/4', '3/4'].map(function (r) {
+    grid.innerHTML = ['2/3', '2/3', '2/3', '2/3'].map(function (r) {
       return '<div><div class="skel" style="aspect-ratio:' + r + '"></div><div class="skel" style="height:14px;margin:10px 0 6px;width:90%"></div></div>';
     }).join("");
   }
@@ -103,7 +103,50 @@
     render();
   }
 
+  function extLink(m, test, fallbackUrl) {
+    var links = m.externalLinks || [];
+    for (var i = 0; i < links.length; i++) {
+      if (test.test(links[i].site || "")) return links[i].url;
+    }
+    return fallbackUrl;
+  }
+  function ratingsHTML(m, mal) {
+    var q = encodeURIComponent(titleOf(m));
+    var ani = m.averageScore ? (m.averageScore / 10).toFixed(2) : "—";
+    var mean = m.meanScore ? (m.meanScore / 10).toFixed(2) : "";
+    var malTxt = !m.idMal ? "—"
+      : (mal === null ? "Loading…"
+        : (mal && mal.score ? mal.score + " / 10 (" + (mal.scored_by || 0) + " votes)" : "Unavailable"));
+    var imdb = extLink(m, /imdb/i, "https://www.imdb.com/find/?q=" + q);
+    var rt = extLink(m, /rotten/i, "https://www.rottentomatoes.com/search?search=" + q);
+    var wiki = extLink(m, /wikipedia/i, "https://en.wikipedia.org/wiki/Special:Search?search=" + q);
+    return '<div class="rate-rows">' +
+      '<div class="rate-row"><span>AniList</span><strong>\u2605 ' + VT.esc(ani) + (mean ? ' <small>(mean ' + VT.esc(mean) + ")</small>" : "") + "</strong></div>" +
+      '<div class="rate-row"><span>MyAnimeList</span><strong>' + VT.esc(malTxt) + "</strong></div>" +
+      '<div class="rate-row"><span>Popularity</span><strong>' + (m.popularity ? Number(m.popularity).toLocaleString() : "—") + "</strong></div>" +
+      "</div>" +
+      '<div class="rate-chips">' +
+      '<a class="rate-chip" href="' + VT.esc(imdb) + '" target="_blank" rel="noopener">IMDb \u2197</a>' +
+      '<a class="rate-chip" href="' + VT.esc(rt) + '" target="_blank" rel="noopener">Rotten Tomatoes \u2197</a>' +
+      '<a class="rate-chip" href="' + VT.esc(wiki) + '" target="_blank" rel="noopener">Wikipedia \u2197</a>' +
+      "</div>" +
+      '<p class="src-note" style="margin-top:12px">Scores from AniList and MyAnimeList (via Jikan). IMDb / Rotten Tomatoes don\u2019t offer a free ratings API, so those open their title pages directly.</p>';
+  }
+
   /* ---------- detail dialog ---------- */
+  function buildTabs(m, rel) {
+    var tabs = [
+      { id: "ov", label: "Overview", html: '<div class="wiki-text">' + VT.esc(plain(m.description) || "No synopsis yet — open the AniList page for details.").replace(/\n/g, "<br>") + "</div>" },
+      { id: "ch", label: "Characters", html: '<div class="skel" style="height:140px"></div>' }
+    ];
+    if (m.trailer && (m.trailer.site || "").toUpperCase() === "YOUTUBE" && m.trailer.id) {
+      tabs.push({ id: "tr", label: "Trailer", html: '<div class="trailer-facade" data-yt="' + VT.esc(m.trailer.id) + '" role="button" tabindex="0" aria-label="Play trailer"><img src="https://i.ytimg.com/vi/' + VT.esc(m.trailer.id) + '/hqdefault.jpg" alt="Trailer thumbnail" loading="lazy" onerror="VT.thumbFail(this)"><span class="trailer-play">\u25B6</span><span class="trailer-cap">Watch trailer on YouTube</span></div>' });
+    }
+    tabs.push({ id: "rt", label: "Ratings", html: ratingsHTML(m, null) });
+    tabs.push({ id: "vd", label: "Videos (" + rel.length + ")", html: rel.length ? rel.map(VT.miniVideoHTML).join("") : "<p>No VerseTube video on this yet — request one in the comments.</p>" });
+    return tabs;
+  }
+
   function openMedia(m) {
     var title = titleOf(m);
     var rel = VT.relatedVideos([title].concat((m.title && m.title.romaji ? [m.title.romaji] : []) || []), 4);
@@ -118,11 +161,7 @@
         ["Format", m.format || "—"],
         ["Genres", (m.genres || []).slice(0, 4).join(", ") || "—"]
       ],
-      tabs: [
-        { id: "ov", label: "Overview", html: '<div class="wiki-text">' + VT.esc(plain(m.description) || "No synopsis yet — open the AniList page for details.").replace(/\n/g, "<br>") + "</div>" },
-        { id: "ch", label: "Characters", html: '<div class="skel" style="height:140px"></div>' },
-        { id: "vd", label: "Videos (" + rel.length + ")", html: rel.length ? rel.map(VT.miniVideoHTML).join("") : "<p>No VerseTube video on this yet — request one in the comments.</p>" }
-      ],
+      tabs: buildTabs(m, rel),
       sourceUrl: m.siteUrl, sourceLabel: "Open on AniList", cached: cached
     });
     // live characters for the Characters tab (clicks delegated in openDetail)
@@ -141,6 +180,11 @@
     }).catch(function () {
       setTabHTML("ch", "<p>Character list offline right now — open the AniList page instead.</p>");
     });
+    if (m.idMal) {
+      VT.jikan("/anime/" + m.idMal, "mal:" + m.idMal).then(function (r) {
+        setTabHTML("rt", ratingsHTML(m, (r.data && r.data.data) || {}));
+      }).catch(function () { setTabHTML("rt", ratingsHTML(m, {})); });
+    }
   }
 
   function setTabHTML(id, html) {
@@ -176,6 +220,14 @@
     var top = document.getElementById("topSearch");
     if (top) top.addEventListener("keydown", function (e) {
       if (e.key === "Enter" && top.value.trim()) location.href = "/characters.html?q=" + encodeURIComponent(top.value.trim());
+    });
+    var db = document.getElementById("detailBody");
+    if (db) db.addEventListener("click", function (e) {
+      var f = e.target.closest ? e.target.closest(".trailer-facade") : null;
+      if (!f || f.classList.contains("playing")) return;
+      var yid = f.getAttribute("data-yt");
+      f.classList.add("playing");
+      f.innerHTML = '<iframe src="https://www.youtube.com/embed/' + encodeURIComponent(yid) + '?autoplay=1&rel=0" title="Trailer" allow="autoplay; encrypted-media" allowfullscreen></iframe>';
     });
     render();
 

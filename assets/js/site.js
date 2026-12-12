@@ -4,8 +4,10 @@ var VT = (function () {
   "use strict";
 
   /* ---------- themes (DownloadVerse-style data-theme switch) ---------- */
-  var THEMES = ["verse", "black", "white"];
+  var THEMES = ["verse", "black", "white", "re"];
   function getTheme() {
+    var m = /[?&]theme=([a-z]+)/.exec(location.search);
+    if (m && THEMES.indexOf(m[1]) > -1) return m[1];
     try { return localStorage.getItem("vt-theme") || "verse"; } catch (e) { return "verse"; }
   }
   function setTheme(t) {
@@ -26,10 +28,11 @@ var VT = (function () {
   function toast(msg, ms) {
     var el = document.getElementById("toast");
     if (!el) return;
-    el.textContent = msg;
+    var dur = ms || 4200;
+    el.innerHTML = esc(msg) + '<span class="vt-toast-fill" style="animation-duration:' + dur + 'ms"></span>';
     el.hidden = false;
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.hidden = true; }, ms || 4200);
+    toastTimer = setTimeout(function () { el.hidden = true; }, dur);
   }
 
   /* ---------- cache (localStorage, TTL) ---------- */
@@ -55,10 +58,12 @@ var VT = (function () {
       var hit = cacheGet(key);
       if (hit) return Promise.resolve({ data: hit, cached: true });
     }
+    loadStart();
     return fetch(url, opts.fetchOpts || {}).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
-    }).then(function (j) { cacheSet(key, j, ttl); return { data: j, cached: false }; });
+    }).then(function (j) { cacheSet(key, j, ttl); return { data: j, cached: false }; })
+      .then(function (v) { loadDone(); return v; }, function (e) { loadDone(); throw e; });
   }
 
   function esc(s) {
@@ -148,6 +153,7 @@ var VT = (function () {
       var hit = cacheGet(key);
       if (hit) return Promise.resolve({ data: hit, cached: true });
     }
+    loadStart();
     return fetch("https://graphql.anilist.co", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -159,24 +165,24 @@ var VT = (function () {
       if (j.errors) throw new Error(j.errors[0].message);
       cacheSet(key, j.data, 7 * 864e5);
       return { data: j.data, cached: false };
-    });
+    }).then(function (v) { loadDone(); return v; }, function (e) { loadDone(); throw e; });
   }
   var ANIME_Q = "query ($s: String, $id: Int) { Media(search: $s, id: $id, type: ANIME, sort: SEARCH_MATCH) {" +
-    "id title { romaji english } coverImage { extraLarge large } bannerImage averageScore " +
-    "episodes status format genres description(asHtml: false) siteUrl trailer { id site } } }";
+    "id idMal title { romaji english } coverImage { extraLarge large } bannerImage averageScore meanScore popularity " +
+    "episodes status format genres description(asHtml: false) siteUrl trailer { id site } externalLinks { url site } } }";
   function anilistAnime(search, id) {
-    return anilist(ANIME_Q, { s: search || null, id: id || null }, "anime:" + (id || String(search).toLowerCase())).then(function (r) {
+    return anilist(ANIME_Q, { s: search || null, id: id || null }, "anime2:" + (id || String(search).toLowerCase())).then(function (r) {
       return { anime: r.data.Media, cached: r.cached };
     });
   }
   /* Browse any anime: trending / popular / search (one query, 18 per page). */
   var BROWSE_Q = "query ($sort: [MediaSort], $search: String) { Page(page: 1, perPage: 18) {" +
     "media(type: ANIME, sort: $sort, search: $search) {" +
-    "id title { romaji english } coverImage { extraLarge large } averageScore episodes format status genres } } }";
+    "id idMal title { romaji english } coverImage { extraLarge large } averageScore meanScore popularity episodes format status genres trailer { id site } externalLinks { url site } } } }";
   function anilistBrowse(opts) {
     opts = opts || {};
     var sort = opts.sort || ["TRENDING_DESC"];
-    var key = "browse:" + sort.join(",") + ":" + (opts.search || "").toLowerCase();
+    var key = "browse2:" + sort.join(",") + ":" + (opts.search || "").toLowerCase();
     return anilist(BROWSE_Q, { sort: sort, search: opts.search || null }, key).then(function (r) {
       return { list: ((r.data.Page || {}).media || []).filter(Boolean), cached: r.cached };
     });
@@ -194,7 +200,7 @@ var VT = (function () {
   /* Search ANY character across all anime. */
   var CHAR_SEARCH_Q = "query ($q: String) { Page(page: 1, perPage: 24) {" +
     "characters(search: $q, sort: [FAVOURITES_DESC]) {" +
-    "id name { first middle last full userPreferred } image { large } description(asHtml: false) siteUrl " +
+    "id name { first middle last full userPreferred native alternative } image { large } description(asHtml: false) gender age dateOfBirth { year month day } bloodType siteUrl " +
     "media(perPage: 3, type: ANIME) { nodes { title { romaji english } } } } } }";
   function anilistCharacterSearch(q) {
     return anilist(CHAR_SEARCH_Q, { q: q }, "charsearch:" + q.toLowerCase()).then(function (r) {
@@ -207,7 +213,7 @@ var VT = (function () {
     });
   }
   var CHAR_Q = "query ($s: String) { Character(search: $s, sort: SEARCH_MATCH) {" +
-    "id name { full } image { large } description(asHtml: false) siteUrl } }";
+    "id name { full native alternative } image { large } description(asHtml: false) gender age dateOfBirth { year month day } bloodType siteUrl } }";
   function anilistCharacter(search) {
     return anilist(CHAR_Q, { s: search }, "char:" + search.toLowerCase()).then(function (r) {
       return { character: r.data.Character, cached: r.cached };
@@ -267,8 +273,12 @@ var VT = (function () {
     if (!container || !url) return;
     var im = new Image();
     im.alt = alt || "";
+    im.className = "vt-img";
     try { im.referrerPolicy = "no-referrer"; } catch (e) {}
-    im.addEventListener("load", function () { container.appendChild(im); });
+    im.addEventListener("load", function () {
+      container.appendChild(im);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { im.classList.add("on"); }); });
+    });
     im.src = url;
   }
 
@@ -339,10 +349,9 @@ var VT = (function () {
     var close = document.getElementById("detailClose");
     if (close) close.addEventListener("click", function () { dlg.close ? dlg.close() : dlg.removeAttribute("open"); });
     dlg.addEventListener("click", function (e) {
-      var r = dlg.getBoundingClientRect();
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
-        dlg.close ? dlg.close() : dlg.removeAttribute("open");
-      }
+      /* Backdrop clicks target the dialog itself; clicks on content inside
+         (incl. keyboard-activated tabs, whose clientX/Y are 0) must not close. */
+      if (e.target === dlg) dlg.close ? dlg.close() : dlg.removeAttribute("open");
     });
   }
 
@@ -386,6 +395,264 @@ var VT = (function () {
     return n.userPreferred || n.full || [n.first, n.middle, n.last].filter(Boolean).join(" ");
   }
 
+  /* ---------- Heroes-Wiki-style character file (infobox) ----------
+     Style reference: hero.fandom.com infoboxes (Full Name / Aliases /
+     Origin / Occupation / Powers & Skills / Hobby / Goals / Family /
+     Allies / Enemies / Type). Data via MediaWiki API on hero/villains
+     wikis when an exact page exists; otherwise an AniList-built file
+     with the same presentation, so every popular anime character gets
+     a file either way. */
+  function splitTopLevel(s) {
+    var parts = [], depth = 0, bdepth = 0, cur = "", i;
+    for (i = 0; i < s.length; i++) {
+      var two = s.substr(i, 2);
+      if (two === "{{") { depth++; cur += two; i++; continue; }
+      if (two === "}}") { depth--; cur += two; i++; continue; }
+      if (two === "[[") { bdepth++; cur += two; i++; continue; }
+      if (two === "]]") { bdepth--; cur += two; i++; continue; }
+      if (s.charAt(i) === "|" && depth === 0 && bdepth === 0) { parts.push(cur); cur = ""; continue; }
+      cur += s.charAt(i);
+    }
+    parts.push(cur);
+    return parts;
+  }
+  function topLevelEq(s) {
+    var depth = 0, bdepth = 0, i;
+    for (i = 0; i < s.length; i++) {
+      var two = s.substr(i, 2);
+      if (two === "{{") { depth++; i++; continue; }
+      if (two === "}}") { depth--; i++; continue; }
+      if (two === "[[") { bdepth++; i++; continue; }
+      if (two === "]]") { bdepth--; i++; continue; }
+      if (s.charAt(i) === "=" && depth === 0 && bdepth === 0) return i;
+    }
+    return -1;
+  }
+  function cleanWikiField(s) {
+    if (!s) return "";
+    s = String(s).replace(/<gallery>[\s\S]*?<\/gallery>/gi, "");
+    s = s.replace(/<br\s*\/?>/gi, "\n");
+    var prev, guard = 0;
+    do {
+      prev = s;
+      s = s.replace(/\{\{[^{}]*\}\}/g, function (m) {
+        var parts = m.slice(2, -2).split("|");
+        if (/^\s*scroll box\b/i.test(parts[0])) return " " + parts.slice(1).join("|") + " ";
+        if (/^\s*w\b/i.test(parts[0])) return " " + (parts[1] || "") + " ";
+        return " ";
+      });
+    } while (s !== prev && ++guard < 12);
+    s = s.replace(/\[\[(?:File|Image):[^\]]*\]\]/gi, " ");
+    s = s.replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, "$1");
+    s = s.replace(/\[\[([^\]]+)\]\]/g, "$1");
+    s = s.replace(/<[^>]+>/g, " ");
+    s = s.replace(/'{2,}/g, "");
+    s = s.replace(/^\*\s*/gm, "• ");
+    s = s.replace(/[ \t]+/g, " ").replace(/\n[ \t]+/g, "\n").replace(/\n{2,}/g, "\n");
+    return s.trim();
+  }
+  function parseWikiInfobox(wt) {
+    var fields = {}, lead = "";
+    var re = /\{\{([^{}|]+)/g, m, foundEnd = 0;
+    while ((m = re.exec(wt))) {
+      if (m[1].trim().toLowerCase().indexOf("infobox") < 0) continue;
+      var depth = 0, i = m.index, end = -1;
+      while (i < wt.length) {
+        var two = wt.substr(i, 2);
+        if (two === "{{") { depth++; i += 2; continue; }
+        if (two === "}}") { depth--; i += 2; if (depth === 0) { end = i; break; } continue; }
+        i++;
+      }
+      if (end < 0) break;
+      foundEnd = end;
+      splitTopLevel(wt.slice(m.index + 2, end - 2)).slice(1).forEach(function (p) {
+        var eq = topLevelEq(p);
+        if (eq < 0) return;
+        var k = p.slice(0, eq).trim().toLowerCase();
+        var v = cleanWikiField(p.slice(eq + 1));
+        if (k && v && !fields[k]) fields[k] = v;
+      });
+      break;
+    }
+    lead = wikitextSummary(wt.slice(foundEnd), 1600);
+    return { fields: fields, lead: lead };
+  }
+  function heroesCharacter(name, seriesHint) {
+    function tryWiki(wiki) {
+      return fandomSearch(wiki, name, 6).then(function (r) {
+        var fold = function (t) {
+          return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        };
+        var norm = function (t) { return fold(t).replace(/\s*\(.*?\)\s*$/, "").replace(/\/.*$/, ""); };
+        var seriesKey = seriesHint ? fold(seriesHint).split(/[\s:]+/).filter(Boolean)[0] : "";
+        var title = null, bestScore = -1;
+        (r.titles || []).forEach(function (t) {
+          if (t.indexOf("/") >= 0 || norm(t) !== norm(name)) return;
+          var paren = /\(([^)]+)\)\s*$/.exec(t);
+          var score = 0;
+          if (!paren) score = 3;
+          else if (seriesKey && fold(paren[1]).indexOf(seriesKey) > -1) score = 2;
+          else if (seriesKey) score = -1; /* disambiguated to another series: reject */
+          else score = 1;
+          if (score > bestScore) { bestScore = score; title = score < 0 ? null : t; }
+        });
+        if (!title) return null;
+        return fandom(wiki, { action: "parse", page: title, prop: "wikitext", section: 0 },
+          "hwparse:" + wiki + ":" + title).then(function (pr) {
+          var wt = pr.data && pr.data.parse && pr.data.parse.wikitext && pr.data.parse.wikitext["*"];
+          if (!wt) return null;
+          var parsed = parseWikiInfobox(wt);
+          if (!Object.keys(parsed.fields).length) return null;
+          return {
+            source: wiki, title: title, fields: parsed.fields, lead: parsed.lead,
+            pageUrl: "https://" + wiki + ".fandom.com/wiki/" + encodeURIComponent(title.replace(/ /g, "_"))
+          };
+        });
+      });
+    }
+    return tryWiki("hero").then(function (hw) { return hw || tryWiki("villains"); });
+  }
+  var HW_FIELD_MAP = [
+    ["fullname", "Full Name"], ["full_name", "Full Name"], ["name", "Full Name"],
+    ["alias", "Aliases"], ["aliases", "Aliases"],
+    ["origin", "Origin"],
+    ["occupation", "Occupation"],
+    ["skills", "Powers & Skills"], ["powers", "Powers & Skills"], ["powers & skills", "Powers & Skills"],
+    ["power", "Powers & Skills"], ["abilities", "Powers & Skills"],
+    ["hobby", "Hobby"], ["hobbies", "Hobby"],
+    ["goals", "Goals"],
+    ["crimes", "Crimes"],
+    ["family", "Family"],
+    ["friends", "Allies"], ["allies", "Allies"],
+    ["enemies", "Enemies"],
+    ["type of hero", "Type"], ["type of villain", "Type"], ["type", "Type"]
+  ];
+  function hwRows(hw) {
+    var rows = [], seen = {};
+    HW_FIELD_MAP.forEach(function (pair) {
+      var v = hw.fields[pair[0]];
+      if (!v || seen[pair[1]]) return;
+      seen[pair[1]] = true;
+      if (v.length > 400) v = v.slice(0, 400).replace(/\s+\S*$/, "") + "…";
+      rows.push([pair[1], v]);
+    });
+    return rows;
+  }
+  function charFileHTML(badge, note, rows) {
+    return '<div class="hw-file"><div class="hw-file-head"><span class="badge purple">' + esc(badge) +
+      '</span><span class="src-note">' + esc(note) + '</span></div><dl class="hw-grid">' +
+      rows.map(function (r) {
+        return '<div class="hw-row"><dt>' + esc(r[0]) + "</dt><dd>" +
+          esc(r[1]).replace(/\n/g, "<br>") + "</dd></div>";
+      }).join("") + "</dl></div>";
+  }
+  function hwTabHTML(hw) {
+    var wikiName = hw.source === "villains" ? "Villains Wiki" : "Heroes Wiki";
+    return charFileHTML(hw.source === "villains" ? "VILLAIN FILE" : "HERO FILE",
+        hw.source + ".fandom.com", hwRows(hw)) +
+      (hw.lead
+        ? '<h4>About</h4><div class="wiki-text">' + esc(hw.lead).replace(/\n/g, "<br>") + "</div>"
+        : "") +
+      '<p class="src-note" style="margin-top:14px">File data from <a href="' + esc(hw.pageUrl) +
+      '" target="_blank" rel="noopener">' + wikiName + "</a> (CC-BY-SA) — trimmed. Full file on the wiki.</p>";
+  }
+  function injectCharFile(opts) {
+    var tabBar = document.getElementById("detailTabs");
+    var body = document.getElementById("detailBody");
+    var titleEl = document.getElementById("detailTitle");
+    if (!tabBar || !body || !titleEl || titleEl.textContent !== opts.title) return;
+    var fileHTML = charFileHTML(opts.badge, opts.note, opts.rows);
+    var ovBtn = null;
+    tabBar.querySelectorAll("button").forEach(function (b) { if (b._tabId === "ov") ovBtn = b; });
+    if (!ovBtn && tabBar.querySelector("button")) ovBtn = tabBar.querySelector("button");
+    /* Full hw file lives in its own tab; only the compact AniList fallback
+       (no tab) is prepended to Overview so the bio stays readable. */
+    if (ovBtn && !opts.tabHTML) {
+      ovBtn._tabHTML = fileHTML + ovBtn._tabHTML;
+      if (ovBtn.getAttribute("aria-selected") === "true") {
+        body.innerHTML = ovBtn._tabHTML;
+        bindMiniVideos(body);
+      }
+    }
+    var typeRow = null;
+    opts.rows.forEach(function (r) { if (r[0] === "Type") typeRow = r; });
+    var factsEl = document.getElementById("detailFacts");
+    if (typeRow && factsEl && factsEl.textContent.indexOf("Type") < 0) {
+      factsEl.insertAdjacentHTML("beforeend",
+        '<div class="fact"><span>Type</span><strong>' + esc(typeRow[1]) + "</strong></div>");
+    }
+    if (opts.tabLabel && opts.tabHTML && !tabBar.querySelector("button[data-charfile]")) {
+      var b = document.createElement("button");
+      b.textContent = opts.tabLabel;
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", "false");
+      b.setAttribute("data-charfile", "1");
+      b.addEventListener("click", function () {
+        tabBar.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-selected", "false"); });
+        b.setAttribute("aria-selected", "true");
+        body.innerHTML = opts.tabHTML;
+        bindMiniVideos(body);
+        if (typeof placeGliders === "function") setTimeout(placeGliders, 0);
+      });
+      var vd = null;
+      tabBar.querySelectorAll("button").forEach(function (x) {
+        if (x.textContent.indexOf("Videos") === 0) vd = x;
+      });
+      if (vd) tabBar.insertBefore(b, vd); else tabBar.appendChild(b);
+      if (typeof placeGliders === "function") setTimeout(placeGliders, 0);
+    }
+  }
+  function aniFileRows(data) {
+    var bio = data.bio || data.c || {};
+    var nm = bio.name || {};
+    var rows = [["Full Name", data.name]];
+    if (nm.native) rows.push(["Native Name", nm.native]);
+    if (nm.alternative && nm.alternative.length) {
+      var al = nm.alternative.slice(0, 4).join(", ");
+      if (nm.alternative.length > 4) al += " +" + (nm.alternative.length - 4) + " more";
+      rows.push(["Aliases", al]);
+    }
+    var series = data.series || (data.c && data.c.series);
+    if (!series && data.c && data.c.media && data.c.media.nodes && data.c.media.nodes[0]) {
+      var mm = data.c.media.nodes[0];
+      series = mm.title.english || mm.title.romaji || "";
+    }
+    if (series) rows.push(["Origin", series]);
+    if (bio.age) rows.push(["Age", String(bio.age)]);
+    if (bio.gender) rows.push(["Gender", bio.gender.charAt(0).toUpperCase() + bio.gender.slice(1).toLowerCase()]);
+    if (bio.dateOfBirth && bio.dateOfBirth.month) {
+      var MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      rows.push(["Birthday", MN[bio.dateOfBirth.month - 1] + (bio.dateOfBirth.day ? " " + bio.dateOfBirth.day : "")]);
+    }
+    if (bio.bloodType) rows.push(["Blood Type", bio.bloodType]);
+    return rows;
+  }
+  function enrichCharacterFile(data) {
+    if (!data || !data.name) return;
+    heroesCharacter(data.name, data.series).then(function (hw) {
+      if (hw) {
+        injectCharFile({
+          title: data.name,
+          badge: hw.source === "villains" ? "VILLAIN FILE" : "HERO FILE",
+          note: hw.source + ".fandom.com",
+          rows: hwRows(hw),
+          tabLabel: hw.source === "villains" ? "Villain File" : "Hero File",
+          tabHTML: hwTabHTML(hw)
+        });
+      } else {
+        injectCharFile({
+          title: data.name, badge: "CHARACTER FILE", note: "AniList",
+          rows: aniFileRows(data), tabLabel: null, tabHTML: null
+        });
+      }
+    }).catch(function () {
+      injectCharFile({
+        title: data.name, badge: "CHARACTER FILE", note: "AniList",
+        rows: aniFileRows(data), tabLabel: null, tabHTML: null
+      });
+    });
+  }
+
   /* Shared character dialog for LIVE (AniList) characters — used by the
      anime detail's Characters tab and the characters page search results. */
   function openCharacter(c) {
@@ -409,6 +676,7 @@ var VT = (function () {
       ],
       sourceUrl: c.siteUrl, sourceLabel: "Open on AniList", cached: false
     });
+    enrichCharacterFile({ name: name, series: series, bio: c, c: c });
   }
 
   /* ---------- shared video player overlay ---------- */
@@ -440,11 +708,801 @@ var VT = (function () {
     }
   };
 
+  /* ---------- winter vibe: pixel lights, snowfall, caps, gliders, reveals ---------- */
+  var loadCount = 0, loadBarEl = null, loadHideTimer = null;
+  function ensureLoadBar() {
+    if (loadBarEl) return loadBarEl;
+    loadBarEl = document.createElement("div");
+    loadBarEl.className = "vt-loadbar";
+    loadBarEl.innerHTML = "<i></i>";
+    document.body.appendChild(loadBarEl);
+    return loadBarEl;
+  }
+  function loadStart() {
+    loadCount++;
+    if (loadHideTimer) { clearTimeout(loadHideTimer); loadHideTimer = null; }
+    ensureLoadBar().classList.add("on");
+  }
+  function loadDone() {
+    loadCount = Math.max(0, loadCount - 1);
+    if (!loadCount && loadBarEl) {
+      loadHideTimer = setTimeout(function () { if (loadBarEl) loadBarEl.classList.remove("on"); }, 280);
+    }
+  }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function pxRects(cells) {
+    return cells.map(function (c) { return "M" + c[0] + " " + c[1] + "h" + c[2] + "v" + c[3] + "h" + (-c[2]) + "z"; }).join("");
+  }
+  /* Pixel string lights: sagging square-pixel wire + teardrop bulbs that
+     blink on slow random cycles (step-end, on ~18% of each cycle). */
+  function lightsSVG(widthCss) {
+    var rnd = mulberry32(20261225);
+    var W = Math.max(228, Math.ceil(widthCss / 2));
+    var SPACING = 15;
+    var COLORS = [
+      ["#ff3d57", "#ffb3bd"],
+      ["#ffc93c", "#fff1b8"],
+      ["#4fe07f", "#c8ffd9"],
+      ["#45a8ff", "#c9e6ff"]
+    ];
+    var OUTER = [[0, 0], [7, 0], [0, 1], [7, 1], [0, 2], [7, 2], [1, 3], [6, 3], [2, 4], [5, 4], [3, 5], [4, 5]];
+    var INNER = [
+      [2, 0], [3, 0], [4, 0], [5, 0], [2, 1], [3, 1], [4, 1], [5, 1],
+      [2, 2], [3, 2], [4, 2], [5, 2], [3, 3], [4, 3], [3, 4], [4, 4]
+    ];
+    var wire = [];
+    for (var x = 0; x < W; x++) {
+      var t = (x % 60) / 60;
+      wire.push([x, 1 + Math.round(2 * Math.sin(Math.PI * t)), 1, 1]);
+    }
+    var out = '<svg width="' + widthCss + '" height="24" viewBox="0 0 ' + W + ' 12" preserveAspectRatio="none" shape-rendering="crispEdges" focusable="false" aria-hidden="true">';
+    out += '<path fill="#35945e" d="' + pxRects(wire) + '"/>';
+    var bi = 0;
+    for (var bx = 4; bx < W - 8; bx += SPACING, bi++) {
+      var pair = COLORS[bi % COLORS.length];
+      var dur = (2.7 + rnd() * 2.9).toFixed(2);
+      var delay = (rnd() * parseFloat(dur)).toFixed(2);
+      var ty = 3 + (bi % 2);
+      var outer = OUTER.map(function (c) { return [bx + c[0], ty + c[1], 1, 1]; });
+      var inner = INNER.map(function (c) { return [bx + c[0], ty + c[1], 1, 1]; });
+      var socket = [[bx + 3, ty - 1, 2, 1]];
+      out += '<g class="bulb" style="--dur:' + dur + 's;--delay:-' + delay + 's">' +
+        '<path fill="#20261f" d="' + pxRects(socket) + '"/>' +
+        '<path fill="' + pair[0] + '" opacity="0.28" d="' + pxRects(outer) + '"/>' +
+        '<path fill="' + pair[0] + '" d="' + pxRects(inner) + '"/>' +
+        '<path fill="' + pair[1] + '" d="' + pxRects([[bx + 2, ty, 1, 1]]) + '"/></g>';
+    }
+    return out + "</svg>";
+  }
+  var lightsBuiltFor = 0;
+  function buildLights() {
+    var host = document.querySelector(".vt-lights");
+    if (!host) return;
+    var w = host.clientWidth || window.innerWidth || 456;
+    if (lightsBuiltFor && Math.abs(w - lightsBuiltFor) < 4) return;
+    lightsBuiltFor = w;
+    host.innerHTML = lightsSVG(w);
+  }
+  /* Garland hangs under the topbar and snow sits on its top edge, both
+     anchored to the topbar's page position (absolute in the document),
+     so they scroll away with the page instead of sticking to screen. */
+  function positionWinterChrome() {
+    if ((window.scrollY || 0) > 30) return;
+    var sy = window.scrollY || document.documentElement.scrollTop || 0;
+    var sx = window.scrollX || 0;
+    var r = null;
+    var pill = document.querySelector(".pill-nav");
+    if (pill) { var pr = pill.getBoundingClientRect(); if (pr.width > 0) r = pr; }
+    if (!r) {
+      var bar = document.querySelector(".topbar");
+      if (!bar) return;
+      r = bar.getBoundingClientRect();
+    }
+    var docTop = r.top + sy, docLeft = r.left + sx;
+    var lights = document.querySelector(".vt-lights");
+    if (lights) {
+      lights.style.top = (docTop + r.height - 3) + "px";
+      lights.style.left = (docLeft + 28) + "px";
+      lights.style.width = Math.max(120, r.width - 56) + "px";
+    }
+    /* snowcap lives inside the pill itself (.vt-snowcap) — no separate
+       floating cap element, nothing detached above the pill */
+  }
+  /* Top chrome: hamburger + brand in the topbar, pill nav clone (desktop),
+     mobile bottom-pill clone, hidden drawer sidebar with backdrop. */
+  function initChrome() {
+    var sidebar = document.querySelector(".sidebar");
+    var topbar = document.querySelector(".topbar");
+    if (!sidebar || !topbar) return;
+    var burger = topbar.querySelector(".vt-burger");
+    if (!burger) {
+      burger = document.createElement("button");
+      burger.type = "button";
+      burger.className = "vt-burger";
+      burger.setAttribute("aria-label", "Open menu");
+      burger.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+      burger.addEventListener("click", function () { document.body.classList.toggle("side-open"); });
+      topbar.insertBefore(burger, topbar.firstChild);
+    }
+    var brand = sidebar.querySelector(".brand");
+    if (brand) topbar.insertBefore(brand, burger.nextSibling);
+    var yt = topbar.querySelector(".yt-link");
+    if (yt && !yt.querySelector("svg")) {
+      yt.innerHTML = '<svg viewBox="0 0 34 24" aria-hidden="true"><rect width="34" height="24" rx="6" fill="#ff0033"/><path d="M14.5 7.4v9.2L22.5 12z" fill="#fff"/></svg>';
+      yt.setAttribute("aria-label", "VerseTube on YouTube");
+      yt.setAttribute("title", "VerseTube on YouTube");
+    }
+    var searchInp = document.getElementById("topSearch");
+    if (searchInp && !topbar.querySelector(".kbd-hint")) {
+      var kh = document.createElement("span");
+      kh.className = "kbd-hint";
+      kh.textContent = "\u2318S";
+      searchInp.parentNode.insertBefore(kh, searchInp.nextSibling);
+    }
+    var actionsEl = topbar.querySelector(".topbar-actions");
+    if (actionsEl && !actionsEl.querySelector(".vt-about-btn")) {
+      var ab = document.createElement("button");
+      ab.type = "button";
+      ab.className = "vt-about-btn";
+      ab.textContent = "\u24d8";
+      ab.setAttribute("aria-label", "About VerseTube");
+      ab.setAttribute("title", "About VerseTube");
+      ab.addEventListener("click", openAbout);
+      actionsEl.insertBefore(ab, yt);
+      var rb = document.createElement("button");
+      rb.type = "button";
+      rb.className = "re-mode-toggle topbar-btn";
+      rb.textContent = "THEME";
+      rb.setAttribute("aria-pressed", document.body.classList.contains("re-mode") ? "true" : "false");
+      rb.setAttribute("aria-label", "Switch theme (VerseTube / Re:Anime green / blue)");
+      rb.setAttribute("title", "Switch theme");
+      rb.addEventListener("click", cycleLayout);
+      actionsEl.insertBefore(rb, yt);
+      var ct = document.createElement("button");
+      ct.type = "button";
+      ct.className = "re-color-toggle";
+      ct.setAttribute("aria-label", "Toggle green / blue");
+      ct.setAttribute("title", "Green / blue");
+      ct.innerHTML = '<span class="dot-g"></span><span class="dot-b"></span>';
+      ct.addEventListener("click", function () {
+        setLayoutMode(document.body.classList.contains("re-blue") ? "re-green" : "re-blue");
+      });
+      actionsEl.insertBefore(ct, rb);
+    }
+    if (!sidebar.querySelector(".vt-side-close")) {
+      var close = document.createElement("button");
+      close.type = "button";
+      close.className = "vt-side-close";
+      close.textContent = "\u00d7";
+      close.setAttribute("aria-label", "Close menu");
+      close.addEventListener("click", function () { document.body.classList.remove("side-open"); });
+      sidebar.insertBefore(close, sidebar.firstChild);
+    }
+    if (!document.querySelector(".vt-side-backdrop")) {
+      var bd = document.createElement("div");
+      bd.className = "vt-side-backdrop";
+      bd.addEventListener("click", function () { document.body.classList.remove("side-open"); });
+      document.body.appendChild(bd);
+    }
+    sidebar.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest(".nav-button")) document.body.classList.remove("side-open");
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") document.body.classList.remove("side-open");
+    });
+    var srcNav = sidebar.querySelector(".navigation");
+    if (srcNav && !document.querySelector(".pill-nav")) {
+      var pill = document.createElement("nav");
+      pill.className = "navigation pill-nav";
+      pill.setAttribute("aria-label", "Primary");
+      srcNav.querySelectorAll(".nav-button").forEach(function (a) { pill.appendChild(a.cloneNode(true)); });
+      var div = document.createElement("span");
+      div.className = "pill-div";
+      pill.appendChild(div);
+      var sBtn = document.createElement("button");
+      sBtn.type = "button";
+      sBtn.className = "pill-iconbtn";
+      sBtn.setAttribute("aria-label", "Search");
+      sBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+      sBtn.addEventListener("click", function () {
+        var open = document.body.classList.toggle("search-open");
+        if (open) { var inp = document.getElementById("topSearch"); if (inp) setTimeout(function () { inp.focus(); }, 60); }
+      });
+      pill.appendChild(sBtn);
+      var tBtn = document.createElement("button");
+      tBtn.type = "button";
+      tBtn.className = "pill-iconbtn";
+      tBtn.setAttribute("aria-label", "Change theme");
+      tBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M4.8 4.8l2.1 2.1M17.1 17.1l2.1 2.1M19.2 4.8l-2.1 2.1M6.9 17.1l-2.1 2.1"/></svg>';
+      tBtn.addEventListener("click", function () {
+        var order = ["verse", "black", "white", "re"];
+        var next = order[(order.indexOf(getTheme()) + 1) % order.length];
+        setTheme(next);
+        toast("Theme: " + next.charAt(0).toUpperCase() + next.slice(1));
+      });
+      pill.appendChild(tBtn);
+      var actions = topbar.querySelector(".topbar-actions");
+      if (actions) topbar.insertBefore(pill, actions); else topbar.appendChild(pill);
+    }
+    if (srcNav && !document.querySelector(".mobile-pill-nav")) {
+      var mp = document.createElement("nav");
+      mp.className = "navigation mobile-pill-nav";
+      mp.setAttribute("aria-label", "Primary");
+      srcNav.querySelectorAll(".nav-button").forEach(function (a) { mp.appendChild(a.cloneNode(true)); });
+      document.body.appendChild(mp);
+    }
+  }
+  function snowCapSVG() {
+    var cells = [];
+    for (var x = 0; x < 320; x += 2) {
+      var u = x / 320;
+      var env = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0.02, u))), 0.4);
+      var g1 = Math.exp(-Math.pow(u - 0.24, 2) / 0.0098);
+      var g2 = Math.exp(-Math.pow(u - 0.58, 2) / 0.005);
+      var g3 = Math.exp(-Math.pow(u - 0.83, 2) / 0.0072);
+      var jit = ((Math.sin(x * 12.9898) * 43758.5453) % 1 + 1) % 1;
+      var h = Math.round(2 + env * (1.5 + 7 * g1 + 4 * g2 + 5.5 * g3 + jit * 1.6));
+      if (h > 11) h = 11;
+      cells.push([x, 12 - h, 2, h]);
+    }
+    return '<svg viewBox="0 0 320 12" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="' + pxRects(cells) + '"/></svg>';
+  }
+  function initSnowfall() {
+    var wrap = document.createElement("div");
+    wrap.className = "vt-snowfall";
+    wrap.setAttribute("aria-hidden", "true");
+    var cv = document.createElement("canvas");
+    wrap.appendChild(cv);
+    document.body.appendChild(wrap);
+    var reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    var flakes = [], raf = null, lastT = 0;
+    var STAR_CELLS = [
+      [0, -4], [0, -3], [0, -2], [0, 2], [0, 3], [0, 4],
+      [-4, 0], [-3, 0], [3, 0], [4, 0],
+      [-3, -3], [-2, -2], [2, -2], [3, -3], [-3, 3], [-2, 2], [2, 2], [3, 3],
+      [-1, -1], [1, -1], [-1, 1], [1, 1],
+      [0, -1], [0, 1], [-1, 0], [1, 0], [0, 0]
+    ];
+    function resize() {
+      var W = window.innerWidth, H = window.innerHeight;
+      cv.width = Math.max(2, Math.ceil(W / 2));
+      cv.height = Math.max(2, Math.ceil(H / 2));
+      cv.style.width = W + "px";
+      cv.style.height = H + "px";
+      var count = Math.max(28, Math.min(85, Math.round(W * H / 17000)));
+      var ALPHAS = [0.75, 0.9, 1];
+      flakes = [];
+      for (var i = 0; i < count; i++) {
+        var isStar = Math.random() < 0.07;
+        var sz = isStar ? 1 : (Math.random() < 0.65 ? 1 : 2);
+        flakes.push({
+          x: Math.random() * cv.width, y: Math.random() * cv.height,
+          s: sz,
+          v: isStar ? 0.18 + Math.random() * 0.18
+            : (sz === 1 ? 0.12 + Math.random() * 0.2 : 0.25 + Math.random() * 0.28),
+          ph: Math.random() * 6.283, sw: (0.08 + Math.random() * 0.3) * (isStar ? 1.8 : 1),
+          a: ALPHAS[Math.floor(Math.random() * ALPHAS.length)],
+          star: isStar
+        });
+      }
+    }
+    function draw() {
+      var ctx = cv.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      var light = document.documentElement.getAttribute("data-theme") === "white";
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        ctx.fillStyle = light ? "rgba(143,180,232," + f.a + ")" : "rgba(255,255,255," + f.a + ")";
+        if (f.star) {
+          for (var j = 0; j < STAR_CELLS.length; j++) {
+            var c = STAR_CELLS[j];
+            ctx.fillRect(Math.round(f.x) + c[0] * f.s, Math.round(f.y) + c[1] * f.s, f.s, f.s);
+          }
+        } else {
+          ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
+        }
+      }
+    }
+    function tick(t) {
+      var dt = Math.min(50, (t - lastT) || 16.7) / 16.7;
+      lastT = t;
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        f.y += f.v * dt;
+        f.ph += 0.01 * dt;
+        f.x += Math.sin(f.ph) * f.sw * dt;
+        if (f.y > cv.height) { f.y = -2; f.x = Math.random() * cv.width; }
+        if (f.x < 0) f.x += cv.width;
+        if (f.x > cv.width) f.x -= cv.width;
+      }
+      draw();
+      if (!document.hidden && !reduced) raf = requestAnimationFrame(tick);
+      else raf = null;
+    }
+    resize();
+    draw();
+    if (!reduced) {
+      raf = requestAnimationFrame(tick);
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf = null; }
+        else if (!raf) { lastT = 0; raf = requestAnimationFrame(tick); }
+      });
+    }
+    var rto = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(rto);
+      rto = setTimeout(function () { resize(); draw(); }, 180);
+    });
+  }
+  function initSanta() {
+    var brand = document.querySelector(".brand");
+    if (!brand) return;
+    var img = brand.querySelector("img");
+    if (!img || brand.querySelector(".vt-santa-hat")) return;
+    var mark = document.createElement("span");
+    mark.className = "brand-mark";
+    img.parentNode.insertBefore(mark, img);
+    mark.appendChild(img);
+    var HAT = [
+      ".....KKK.......",
+      "....KRRRK......",
+      "...KRRRRRKK....",
+      "..KRRRRRRKKK...",
+      "..KDRRRK..KWWK.",
+      ".KDRRRRK..KWWWK",
+      ".KDRRRRRK..KWWK",
+      ".KRRRRRRK...KK.",
+      "KWWWWWWWWWWK...",
+      "KWWWWWWWWWWWK..",
+      "KBBBBBBBBBBBK.."
+    ];
+    var byHat = { R: [], D: [], W: [], K: [], B: [] };
+    HAT.forEach(function (row, ry) {
+      for (var cx = 0; cx < row.length; cx++) {
+        var ch = row.charAt(cx);
+        if (byHat[ch]) byHat[ch].push([cx, ry, 1, 1]);
+      }
+    });
+    mark.insertAdjacentHTML("beforeend",
+      '<svg class="vt-santa-hat" viewBox="0 0 15 11" aria-hidden="true">' +
+      '<path fill="#1a1424" d="' + pxRects(byHat.K) + '"/>' +
+      '<path fill="#e8384f" d="' + pxRects(byHat.R) + '"/>' +
+      '<path fill="#a3203a" d="' + pxRects(byHat.D) + '"/>' +
+      '<path fill="#ffffff" d="' + pxRects(byHat.W) + '"/>' +
+      '<path fill="#bcd4ee" d="' + pxRects(byHat.B) + '"/></svg>');
+  }
+  function ensureGlider(container, cls) {
+    var g = container.querySelector(":scope > .vt-glider");
+    if (!g) {
+      g = document.createElement("span");
+      g.className = "vt-glider " + cls;
+      container.insertBefore(g, container.firstChild);
+    }
+    return g;
+  }
+  function placeGlider(container, target, cls, underline) {
+    var g = ensureGlider(container, cls);
+    container.classList.add("has-glider");
+    var first = !g._placed;
+    if (first) g.style.transition = "none";
+    g.style.opacity = "1";
+    g.style.width = target.offsetWidth + "px";
+    if (underline) {
+      g.style.transform = "translateX(" + target.offsetLeft + "px)";
+    } else {
+      g.style.height = target.offsetHeight + "px";
+      g.style.transform = "translate(" + target.offsetLeft + "px," + target.offsetTop + "px)";
+    }
+    if (first) { void g.offsetWidth; g.style.transition = ""; g._placed = true; }
+  }
+  function placeGliders() {
+    document.querySelectorAll(".navigation,.filter-tabs,.detail-tabs").forEach(function (c) {
+      var target = null, cls = "", underline = false;
+      if (c.classList.contains("navigation")) { target = c.querySelector(".nav-button.active"); cls = "vt-nav-glider"; }
+      else if (c.classList.contains("detail-tabs")) { target = c.querySelector('button[aria-selected="true"]'); cls = "vt-underline-glider"; underline = true; }
+      else {
+        target = c.querySelector("button.active");
+        if (target && c.querySelectorAll("button").length < 2) target = null;
+        cls = "vt-tab-glider";
+      }
+      if (target) placeGlider(c, target, cls, underline);
+      else { var g = c.querySelector(":scope > .vt-glider"); if (g) g.style.opacity = "0"; }
+    });
+  }
+  var revealIO = null;
+  function observeReveals(root) {
+    if (!("IntersectionObserver" in window)) return;
+    if (!revealIO) {
+      revealIO = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          var el = en.target;
+          revealIO.unobserve(el);
+          el.classList.add("in");
+          setTimeout(function () {
+            el.classList.remove("rev"); el.classList.remove("in"); el.style.transitionDelay = "";
+          }, 700);
+        });
+      }, { threshold: 0.06, rootMargin: "0px 0px -40px 0px" });
+    }
+    (root || document).querySelectorAll(".media-card:not([data-rev]),.short-card:not([data-rev]),.wall-card:not([data-rev]),.section-top:not([data-rev])").forEach(function (el, i) {
+      el.setAttribute("data-rev", "1");
+      el.classList.add("rev");
+      el.style.transitionDelay = ((i % 6) * 45) + "ms";
+      revealIO.observe(el);
+    });
+  }
+  function initDragScroll() {
+    var shelf = null, startX = 0, startY = 0, startL = 0, moved = false;
+    document.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "mouse") return;
+      var s = e.target.closest ? e.target.closest(".shorts-shelf,#homeAnime,#homeChars,#homeArcs,#homeVideos,#homeTop10") : null;
+      if (!s) return;
+      shelf = s; startX = e.clientX; startY = e.clientY; startL = s.scrollLeft; moved = false;
+    });
+    document.addEventListener("pointermove", function (e) {
+      if (!shelf) return;
+      var dx = e.clientX - startX;
+      var dy = e.clientY - startY;
+      if (!moved && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 6) { shelf = null; return; }
+      if (Math.abs(dx) > 6) moved = true;
+      if (moved) shelf.scrollLeft = startL - dx;
+    });
+    function endDrag() {
+      if (shelf && moved) {
+        var s = shelf;
+        s.setAttribute("data-dragged", "1");
+        setTimeout(function () { s.removeAttribute("data-dragged"); }, 80);
+      }
+      shelf = null;
+    }
+    document.addEventListener("pointerup", endDrag);
+    document.addEventListener("pointercancel", endDrag);
+    document.addEventListener("click", function (e) {
+      var s = e.target.closest ? e.target.closest("[data-dragged]") : null;
+      if (s) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+  }
+  function initDetailSwipe() {
+    var body = document.getElementById("detailBody");
+    var dlg = document.getElementById("detailDialog");
+    if (!body || !dlg) return;
+    var sx = 0, sy = 0;
+    body.addEventListener("touchstart", function (e) {
+      var t = e.changedTouches[0]; sx = t.clientX; sy = t.clientY;
+    }, { passive: true });
+    body.addEventListener("touchend", function (e) {
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) < 60 || Math.abs(dy) > 45) return;
+      var btns = dlg.querySelectorAll(".detail-tabs button");
+      if (btns.length < 2) return;
+      var idx = 0;
+      btns.forEach(function (b, i) { if (b.getAttribute("aria-selected") === "true") idx = i; });
+      var next = btns[(idx + (dx < 0 ? 1 : -1) + btns.length) % btns.length];
+      if (next) next.click();
+    }, { passive: true });
+  }
+  function initImgFade() {
+    document.addEventListener("load", function (e) {
+      var t = e.target;
+      if (t && t.tagName === "IMG") t.classList.add("on");
+    }, true);
+    document.querySelectorAll("img").forEach(function (im) {
+      if (im.complete && im.naturalWidth) im.classList.add("on");
+    });
+  }
+  function initShelfButtons() {
+    document.querySelectorAll(".shorts-shelf,#homeAnime,#homeChars,#homeArcs,#homeVideos,#homeTop10").forEach(function (shelf) {
+      if (!shelf.parentNode || shelf.parentNode.classList.contains("shelf-wrap")) return;
+      var wrap = document.createElement("div");
+      wrap.className = "shelf-wrap";
+      shelf.parentNode.insertBefore(wrap, shelf);
+      wrap.appendChild(shelf);
+      var btns = {};
+      [["prev", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5L8 12l6.5 7.5"/></svg>'], ["next", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 4.5L16 12l-6.5 7.5"/></svg>']].forEach(function (pair) {
+        var dir = pair[0];
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "shelf-btn " + dir;
+        b.innerHTML = pair[1];
+        b.setAttribute("aria-label", dir === "prev" ? "Scroll left" : "Scroll right");
+        b.addEventListener("click", function () {
+          shelf.scrollBy({ left: (dir === "prev" ? -1 : 1) * shelf.clientWidth * 0.8, behavior: "smooth" });
+        });
+        wrap.appendChild(b);
+        btns[dir] = b;
+      });
+      function upd() {
+        if (btns.prev) btns.prev.classList.toggle("off", shelf.scrollLeft < 10);
+        if (btns.next) btns.next.classList.toggle("off", shelf.scrollLeft + shelf.clientWidth >= shelf.scrollWidth - 10);
+      }
+      shelf.addEventListener("scroll", upd, { passive: true });
+      window.addEventListener("load", upd);
+      setTimeout(upd, 300);
+      setTimeout(upd, 1500);
+      upd();
+    });
+  }
+  function initScrollTop() {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "vt-totop";
+    b.textContent = "\u2191";
+    b.setAttribute("aria-label", "Back to top");
+    b.addEventListener("click", function () {
+      var reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    });
+    document.body.appendChild(b);
+    window.addEventListener("scroll", function () {
+      b.classList.toggle("show", (window.scrollY || 0) > 600);
+    }, { passive: true });
+  }
+  function openAbout() {
+    openDetail({
+      eyebrow: "ABOUT", title: "About VerseTube", sub: "Anime wiki \u00b7 lore \u00b7 4K wallpapers",
+      img: "/logo.png",
+      facts: [["Data", "AniList \u00b7 MyAnimeList"], ["Wiki summaries", "Naruto \u00b7 One Piece (CC-BY-SA)"], ["Wallpapers", "4KWallVerse"]],
+      tabs: [{ id: "ov", label: "About", html:
+        '<div class="wiki-text">VerseTube anime wiki \u2014 <a href="/anime.html">browse every anime</a> with live MyAnimeList scores, <a href="/characters.html">search any character</a> across all series, read <a href="/stories.html">story arc summaries</a> from the fandom wikis, download <a href="/wallpapers.html">free 4K anime wallpapers</a> for phone and desktop, and watch <a href="/videos.html">VerseTube videos</a> on YouTube. Browse hundreds of free 4K anime wallpapers \u2014 HD phone wallpapers and desktop backgrounds in portrait and landscape, updated regularly.</div>' +
+        '<p class="src-note" style="margin-top:14px">Anime data: <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a> \u00b7 <a href="https://myanimelist.net" target="_blank" rel="noopener">MyAnimeList</a> (via Jikan), cached for hours \u2014 snapshots show if the APIs are down. Wiki summaries: <a href="https://naruto.fandom.com" target="_blank" rel="noopener">Naruto Wiki</a> \u00b7 <a href="https://onepiece.fandom.com" target="_blank" rel="noopener">One Piece Wiki</a> (CC-BY-SA, trimmed with links to full articles). Featured character files pull full story summaries from those wikis. Wallpapers provided by <a href="https://4kwallverse.vercel.app" target="_blank" rel="noopener">4KWallVerse</a> \u2014 download links are signed fresh on every visit.</p>'
+      }],
+      sourceUrl: "https://anilist.co", sourceLabel: "AniList", cached: false
+    });
+  }
+  function setLayoutMode(mode, silent) {
+    var on = mode !== "std";
+    document.body.classList.toggle("re-mode", on);
+    document.body.classList.toggle("re-green", mode === "re-green");
+    document.body.classList.toggle("re-blue", mode === "re-blue");
+    try { localStorage.setItem("vt-layout", mode); } catch (e) {}
+    document.querySelectorAll(".re-mode-toggle").forEach(function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    var brandEl = document.querySelector(".brand");
+    if (brandEl) {
+      var spans = brandEl.querySelectorAll(":scope > span");
+      for (var i = 0; i < spans.length; i++) {
+        if (!spans[i].classList.contains("brand-mark")) {
+          spans[i].innerHTML = on
+            ? '<span class="vr-logo-re">Verse</span><span class="vr-logo-slash"></span><span class="vr-logo-tube">Tube</span><span class="vr-logo-tag">ANIME WIKI \u00b7 LORE \u00b7 4K</span>'
+            : "VerseTube";
+          break;
+        }
+      }
+    }
+    if (on) initReMode();
+    setTimeout(function () { placeGliders(); positionWinterChrome(); buildLights(); }, 60);
+    if (!silent) toast(mode === "re-blue" ? "Re:Anime layout (blue)" : mode === "re-green" ? "Re:Anime layout (green)" : "VerseTube layout");
+  }
+  function setReMode(on, silent) { setLayoutMode(on ? "re-green" : "std", silent); }
+  function cycleLayout() {
+    /* THEME toggles Cinejoy (std) <-> Re:Anime only; green/blue is the
+       separate dots toggle inside Re:Anime mode. */
+    setLayoutMode(document.body.classList.contains("re-mode") ? "std" : "re-green");
+  }
+  function syncRailActive() {
+    var act = document.querySelector(".pill-nav .nav-button.active, .sidebar .nav-button.active");
+    document.querySelectorAll(".re-rail .rail-btn[data-page]").forEach(function (b) {
+      if (act) b.classList.toggle("active", b.getAttribute("data-page") === act.getAttribute("data-page"));
+    });
+  }
+  function initReMode() {
+    if (document.querySelector(".re-rail")) return;
+    var sidebar = document.querySelector(".sidebar");
+    var rail = document.createElement("nav");
+    rail.className = "re-rail";
+    rail.setAttribute("aria-label", "Quick navigation");
+    if (sidebar) {
+      sidebar.querySelectorAll(".nav-button").forEach(function (a) {
+        var b = a.cloneNode(true);
+        b.className = "rail-btn";
+        b.removeAttribute("id");
+        rail.appendChild(b);
+      });
+    }
+    var sp = document.createElement("div");
+    sp.className = "rail-sp";
+    rail.appendChild(sp);
+    var tBtn = document.createElement("button");
+    tBtn.type = "button";
+    tBtn.className = "rail-btn re-mode-toggle";
+    tBtn.setAttribute("aria-label", "Back to VerseTube layout");
+    tBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9.5 4v16"/></svg>';
+    tBtn.addEventListener("click", function () { setReMode(false); });
+    rail.appendChild(tBtn);
+    document.body.appendChild(rail);
+    syncRailActive();
+    var trend = document.createElement("aside");
+    trend.className = "re-trend";
+    trend.setAttribute("aria-label", "Top trending anime");
+    trend.innerHTML = '<div class="re-trend-head"><h3>Top Trending</h3><div class="re-tabs" role="tablist"><button type="button" class="re-tab on" data-sort="TRENDING_DESC">DAY</button><button type="button" class="re-tab" data-sort="POPULARITY_DESC">WEEK</button><button type="button" class="re-tab" data-sort="SCORE_DESC">MONTH</button></div></div><ol class="re-trend-list"><li class="re-trend-load">Loading\u2026</li></ol>';
+    document.body.appendChild(trend);
+    function loadTrend(sort) {
+      var list = trend.querySelector(".re-trend-list");
+      list.innerHTML = '<li class="re-trend-load">Loading\u2026</li>';
+      anilistBrowse({ sort: [sort] }).then(function (r) {
+        var items = (r.list || []).slice(0, 5);
+        list.innerHTML = items.length ? items.map(function (a, i) {
+          var t = a.title ? (a.title.english || a.title.romaji || "") : "";
+          var sc = a.averageScore ? "\u2605 " + (a.averageScore / 10).toFixed(1) : "";
+          var meta = [a.format ? a.format.replace(/_/g, " ") : "", a.episodes ? a.episodes + " ep" : ""].filter(Boolean).join(" \u00b7 ");
+          var cover = a.coverImage && (a.coverImage.large || a.coverImage.extraLarge);
+          return '<li><a class="re-trend-item" href="/anime.html?s=' + a.id + '"><span class="re-rank">' + (i + 1) + '</span><span class="re-trend-txt"><h4>' + esc(t) + '</h4><div class="re-meta">' + esc(sc) + (sc && meta ? " " : "") + "<span>" + esc(meta) + "</span></div></span>" +
+            (cover ? '<span class="re-trend-thumb"><img src="' + esc(cover) + '" alt="" loading="lazy" onerror="this.parentNode.style.display=\'none\'"><span class="re-thumb-num">' + (i + 1) + "</span></span>" : "") +
+            "</a></li>";
+        }).join("") : '<li class="re-trend-load">No data right now.</li>';
+      }).catch(function () { list.innerHTML = '<li class="re-trend-load">Trending unavailable.</li>'; });
+    }
+    trend.querySelectorAll(".re-tab").forEach(function (b) {
+      b.addEventListener("click", function () {
+        trend.querySelectorAll(".re-tab").forEach(function (x) { x.classList.toggle("on", x === b); });
+        loadTrend(b.getAttribute("data-sort"));
+      });
+    });
+    loadTrend("TRENDING_DESC");
+  }
+  /* ---- auto-integrate YouTube uploads (RSS via owned vt-proxy, cached) ---- */
+  var YT_CHANNEL_ID = "UCR1eDerr3QoUAwjucC1i7AQ";
+  function fmtViewsYT(n) {
+    n = parseInt(n, 10) || 0;
+    if (n < 1000) return n + " views";
+    if (n < 1e6) return String(Math.round(n / 100) / 10).replace(/\.0$/, "") + "K views";
+    return String(Math.round(n / 1e5) / 10).replace(/\.0$/, "") + "M views";
+  }
+  function fmtAgoYT(iso) {
+    var t = new Date(iso).getTime();
+    if (!t) return "";
+    var d = Math.floor((Date.now() - t) / 1000);
+    if (d < 3600) return Math.max(1, Math.round(d / 60)) + " minutes ago";
+    if (d < 86400) return Math.round(d / 3600) + " hours ago";
+    var days = Math.floor(d / 86400);
+    if (days === 1) return "Yesterday";
+    if (days < 30) return days + " days ago";
+    var mo = Math.floor(days / 30);
+    return mo === 1 ? "1 month ago" : mo + " months ago";
+  }
+  function decodeXMLEntities(s) {
+    var t = document.createElement("textarea");
+    t.innerHTML = s || "";
+    return t.value;
+  }
+  function parseYTRSS(xml) {
+    var out = [];
+    String(xml).split(/<entry>/).slice(1).forEach(function (en) {
+      var id = (en.match(/<yt:videoId>([^<]+)<\/yt:videoId>/) || [])[1];
+      if (!id) return;
+      var title = decodeXMLEntities((en.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "");
+      var link = (en.match(/<link rel="alternate" href="([^"]+)"/) || [])[1] || "";
+      var pub = (en.match(/<published>([^<]+)<\/published>/) || [])[1] || "";
+      var views = (en.match(/media:statistics[^>]*views="(\d+)"/) || [])[1] || "";
+      var thumb = (en.match(/<media:thumbnail url="([^"]+)"/) || [])[1] || ("https://i.ytimg.com/vi/" + id + "/hqdefault.jpg");
+      var durM = en.match(/<media:content[^>]*duration="(\d+)"/);
+      var dur = durM ? Math.floor(durM[1] / 60) + ":" + ("0" + (durM[1] % 60)).slice(-2) : "";
+      out.push({ id: id, title: title, thumb: thumb, views: fmtViewsYT(views), ago: fmtAgoYT(pub), duration: dur, isShort: /\/shorts\//.test(link) });
+    });
+    return out;
+  }
+  function mergeAutoVideos(list) {
+    if (!list || !list.length) return;
+    var seen = {}, out = [];
+    list.forEach(function (v) { if (!seen[v.id]) { seen[v.id] = 1; out.push(v); } });
+    (window.VIDEOS || []).forEach(function (v) { if (!seen[v.id]) { seen[v.id] = 1; out.push(v); } });
+    window.VIDEOS = out;
+    var vc = document.getElementById("navVideoCount");
+    if (vc) vc.textContent = out.length;
+    try { localStorage.setItem("vt:autoVideos", JSON.stringify({ t: Date.now(), v: list })); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("vt:videos"));
+  }
+  function autoVideos() {
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem("vt:autoVideos") || "null"); } catch (e) {}
+    if (cached && cached.v && cached.v.length) {
+      mergeAutoVideos(cached.v);
+      if (Date.now() - cached.t < 15 * 60e3) return;
+    }
+    var feed = "https://www.youtube.com/feeds/videos.xml?channel_id=" + YT_CHANNEL_ID;
+    var urls = [
+      "https://vt-proxy-xi.vercel.app/api/proxy?url=" + encodeURIComponent(feed),
+      feed,
+      "https://inv.nadeko.net/feeds/videos.xml?channel_id=" + YT_CHANNEL_ID,
+      "https://invidious.nerdvpn.de/feeds/videos.xml?channel_id=" + YT_CHANNEL_ID
+    ];
+    function attempt(i) {
+      if (i >= urls.length) return;
+      var ctl = ("AbortController" in window) ? new AbortController() : null;
+      var to = ctl ? setTimeout(function () { ctl.abort(); }, 8000) : null;
+      fetch(urls[i], ctl ? { signal: ctl.signal } : undefined).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.text();
+      }).then(function (tx) {
+        if (to) clearTimeout(to);
+        var list = parseYTRSS(tx);
+        if (list.length) mergeAutoVideos(list); else attempt(i + 1);
+      }).catch(function () { if (to) clearTimeout(to); attempt(i + 1); });
+    }
+    attempt(0);
+  }
+  var winterStarted = false;
+  function initWinter() {
+    if (winterStarted || !document.body) return;
+    winterStarted = true;
+    ensureLoadBar();
+    var lights = document.createElement("div");
+    lights.className = "vt-lights";
+    lights.setAttribute("aria-hidden", "true");
+    document.body.appendChild(lights);
+    initChrome();
+    positionWinterChrome();
+    buildLights();
+    initSnowfall();
+    initSanta();
+    document.querySelectorAll(".navigation").forEach(function (nav) {
+      if (nav.querySelector(".vt-snowcap")) return;
+      var cap = document.createElement("span");
+      cap.className = "vt-snowcap";
+      cap.setAttribute("aria-hidden", "true");
+      cap.innerHTML = snowCapSVG(false);
+      nav.appendChild(cap);
+    });
+    initDetailSwipe();
+    initDragScroll();
+    initImgFade();
+    initShelfButtons();
+    initScrollTop();
+    autoVideos();
+    var layoutParam = /[?&]layout=(re-blue|re-green|re|std)/.exec(location.search);
+    var storedLayout = "std";
+    try { storedLayout = localStorage.getItem("vt-layout") || "std"; } catch (e) {}
+    var initLayout = layoutParam ? layoutParam[1] : storedLayout;
+    if (initLayout === "re") initLayout = "re-green";
+    if (initLayout !== "std") setLayoutMode(initLayout, true);
+    document.addEventListener("keydown", function (e) {
+      if ((e.metaKey || e.ctrlKey) && (e.key === "s" || e.key === "S")) {
+        var inp = document.getElementById("topSearch");
+        if (inp) { e.preventDefault(); document.body.classList.add("search-open"); inp.focus(); }
+      }
+    });
+    placeGliders();
+    observeReveals(document);
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest(".navigation .nav-button,.filter-tabs button,.detail-tabs button") : null;
+      if (b) setTimeout(placeGliders, 0);
+    });
+    var rto = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(rto);
+      rto = setTimeout(function () { positionWinterChrome(); buildLights(); placeGliders(); }, 160);
+    });
+    window.addEventListener("scroll", function () {
+      if (!(window.scrollY > 0)) positionWinterChrome();
+    }, { passive: true });
+    if (typeof MutationObserver !== "undefined") {
+      var mto = null;
+      var mo = new MutationObserver(function () {
+        clearTimeout(mto);
+        mto = setTimeout(function () { placeGliders(); observeReveals(document); }, 140);
+      });
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initWinter);
+  else initWinter();
+
   /* ---------- nav active state + footer year ---------- */
   function initNav(page) {
     document.querySelectorAll(".navigation .nav-button").forEach(function (a) {
       if (a.getAttribute("data-page") === page) a.classList.add("active");
       else a.classList.remove("active");
+    });
+    document.querySelectorAll(".re-rail .rail-btn[data-page]").forEach(function (a) {
+      a.classList.toggle("active", a.getAttribute("data-page") === page);
     });
     var vc = document.getElementById("navVideoCount");
     if (vc && window.VIDEOS) vc.textContent = VIDEOS.length;
@@ -452,6 +1510,7 @@ var VT = (function () {
     if (y) y.textContent = new Date().getFullYear();
     var label = document.getElementById("crumbTitle");
     if (label && !label.textContent) label.textContent = page.charAt(0).toUpperCase() + page.slice(1);
+    setTimeout(placeGliders, 0);
   }
 
   return {
@@ -464,6 +1523,7 @@ var VT = (function () {
     anilistCharacterSearch: anilistCharacterSearch,
     jikan: jikan, relatedVideos: relatedVideos, miniVideoHTML: miniVideoHTML, bindMiniVideos: bindMiniVideos,
     openDetail: openDetail, initDialog: initDialog, Player: Player, initNav: initNav, setArt: setArt,
-    thumbFail: thumbFail, openCharacter: openCharacter, charName: charName, wikiText: wikiText, _detailChars: []
+    thumbFail: thumbFail, openCharacter: openCharacter, charName: charName, wikiText: wikiText, _detailChars: [],
+    heroesCharacter: heroesCharacter, enrichCharacterFile: enrichCharacterFile, injectCharFile: injectCharFile
   };
 })();

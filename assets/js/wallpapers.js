@@ -198,6 +198,17 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('wallLb').addEventListener('click', function (e) {
     if (e.target.id === 'wallLb') closeLb();
   });
+  /* touch swipe: left/right to move through the gallery */
+  var lbStage = document.querySelector('.wall-lb-stage') || document.getElementById('wallLb');
+  var lbSX = 0, lbSY = 0;
+  lbStage.addEventListener('touchstart', function (e) {
+    var t = e.changedTouches[0]; lbSX = t.clientX; lbSY = t.clientY;
+  }, { passive: true });
+  lbStage.addEventListener('touchend', function (e) {
+    var t = e.changedTouches[0], dx = t.clientX - lbSX, dy = t.clientY - lbSY;
+    if (Math.abs(dx) < 55 || Math.abs(dy) > 60) return;
+    if (dx < 0) openLb(lbIdx + 1); else openLb(lbIdx - 1);
+  }, { passive: true });
   document.addEventListener('keydown', function (e) {
     if (!document.getElementById('wallLb').classList.contains('show')) return;
     if (e.key === 'Escape') closeLb();

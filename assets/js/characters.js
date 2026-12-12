@@ -53,7 +53,7 @@
       if (n) n.textContent = "search";
       return;
     }
-    grid.innerHTML = ['3/4', '3/4', '3/4'].map(function (r) {
+    grid.innerHTML = ['2/3', '2/3', '2/3'].map(function (r) {
       return '<div><div class="skel" style="aspect-ratio:' + r + '"></div><div class="skel" style="height:14px;margin:10px 0 6px;width:90%"></div></div>';
     }).join("");
     VT.anilistCharacterSearch(query).then(function (r) {
@@ -98,7 +98,7 @@
   function openChar(c) {
     VT.openDetail({
       eyebrow: c.series.toUpperCase() + " · CHARACTER", title: c.name, sub: c.blurb, img: null,
-      facts: [["Series", c.series], ["Wiki", c.wiki + ".fandom.com"], ["Source", "Loading live…"]],
+      facts: [["Series", c.series], ["Source", "Loading live…"]],
       tabs: [{ id: "ov", label: "Overview", html: '<div class="skel" style="height:140px"></div>' }],
       cached: false
     });
@@ -112,9 +112,10 @@
       var rel = VT.relatedVideos([c.name].concat(c.keys || []), 5, [c.series]);
       var facts = [
         ["Series", c.series],
-        ["Wiki", c.wiki + ".fandom.com"],
         ["Source", bio ? "AniList + Fandom" : (story.text ? "Fandom wiki" : "Saved snapshot")]
       ];
+      /* Age/Gender/Birthday stay in the bio text + character-file rows,
+         keeping the header facts to one compact row. */
       var tabs = [
         { id: "ov", label: "Overview",
           html: '<div class="wiki-text">' + VT.esc(stripAni(bio && bio.description) || c.blurb).replace(/\n/g, "<br>") + "</div>" },
@@ -130,9 +131,10 @@
         img: img || (bio && bio.image ? bio.image.large : null),
         facts: facts, tabs: tabs,
         sourceUrl: (story && story.pageUrl) || (bio && bio.siteUrl),
-        sourceLabel: "Full article on the " + c.series + " Wiki",
+        sourceLabel: c.wiki === "hero" ? "Full article on Heroes Wiki" : "Full article on the " + c.series + " Wiki",
         cached: !anyLive
       });
+      VT.enrichCharacterFile({ name: c.name, series: c.series, bio: bio, c: null });
     });
   }
 
