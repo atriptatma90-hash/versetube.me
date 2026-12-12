@@ -998,3 +998,6 @@ html,body{overflow-x:clip}
 /* ---- ice accent toggle (Cinejoy blue/green; Re:Anime uses re-green/re-blue) ---- */
 body.ice-green:not(.re-mode){--accent:#a3e635;--accent-soft:#1d2b08;--primary:#16a34a;--primary-hover:#15803d}
 body.ice-blue:not(.re-mode){--accent:#38bdf8;--accent-soft:#0b2a3a;--primary:#2563eb;--primary-hover:#0284c7}
+/* desktop top pill: Characters/Stories live in the sidebar drawer only */
+.pill-nav .nav-button[data-page="characters"],.pill-nav .nav-button[data-page="stories"]{display:none}
+.pill-nav .nav-button{white-space:nowrap}

@@ -1139,7 +1139,7 @@ var VT = (function () {
         if (target && c.querySelectorAll("button").length < 2) target = null;
         cls = "vt-tab-glider";
       }
-      if (target) placeGlider(c, target, cls, underline);
+      if (target && target.getBoundingClientRect().width) placeGlider(c, target, cls, underline);
       else { var g = c.querySelector(":scope > .vt-glider"); if (g) g.style.opacity = "0"; }
     });
   }
