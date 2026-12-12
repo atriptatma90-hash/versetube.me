@@ -200,6 +200,7 @@ dialog::backdrop{background:#0009}
 .player-overlay.show{display:flex}
 .player-wrap{width:90%;max-width:960px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
 .player-wrap iframe{width:100%;height:100%;border:none}
+#watchOnYt{display:none !important}
 @media(max-width:1190px){:root{--side-width:216px}.card-grid{grid-template-columns:repeat(auto-fill,minmax(152px,1fr))}}
 @media(max-width:850px){:root{--side-width:184px}.search-box{width:160px}.intro h1{font-size:29px}.hero-art{display:none}}
 @media(max-width:620px){
@@ -447,7 +448,7 @@ body.over-hero .brand img{box-shadow:none;border-radius:0;background:transparent
 .spot-logo[data-logo="family"]{font-family:"Luckiest Guy",cursive;font-style:normal;color:#f9a8d4;-webkit-text-stroke:2px #111827;text-shadow:4px 4px 0 #831843,0 12px 30px #000c}
 .spot-syn{margin-top:12px;font-size:15px;line-height:1.55;color:#e8e8ef;max-width:560px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 10px #000c}
 .spot-actions{display:flex;gap:12px;margin-top:18px;pointer-events:auto;flex-wrap:wrap}
-.spot-btn{display:inline-flex;align-items:center;gap:8px;transform:skewX(-12deg);border-radius:4px;padding:13px 24px;font-size:13px;font-weight:900;letter-spacing:1.2px;text-decoration:none;transition:filter .18s,transform .18s}
+.spot-btn{display:inline-flex;align-items:center;gap:8px;transform:skewX(-12deg);border-radius:4px;padding:13px 24px;font-size:13px;font-weight:900;letter-spacing:1.2px;text-decoration:none;transition:filter .18s,transform .18s;font-family:inherit;cursor:pointer;border:0}
 .spot-btn span{transform:skewX(12deg)}
 .spot-btn.primary{background:var(--accent);color:#081a02;border:1px solid transparent}
 .spot-btn.ghost{background:#00000080;border:1px solid #ffffff40;color:#fff}

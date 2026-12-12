@@ -110,6 +110,23 @@
     }
     return fallbackUrl;
   }
+  var STREAM_KEYS = ["crunchyroll", "netflix", "hulu", "funimation", "hidive", "disney", "prime video", "amazon", "bilibili", "ani-one", "muse", "viu", "iqiyi", "wetv", "bahamut", "danime", "u-next", "abema", "paramount", "peacock", "apple tv"];
+  function watchSites(m) {
+    var seen = {}, out = [];
+    function add(site, url) {
+      if (!site || !url) return;
+      var key = String(site).toLowerCase();
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.push({ site: String(site), url: String(url) });
+    }
+    (m.streamingEpisodes || []).forEach(function (ep) { add(ep.site, ep.url); });
+    (m.externalLinks || []).forEach(function (l) {
+      var s = String(l.site || "").toLowerCase();
+      if (STREAM_KEYS.some(function (k) { return s.indexOf(k) > -1; })) add(l.site, l.url);
+    });
+    return out;
+  }
   function ratingsHTML(m, mal) {
     var q = encodeURIComponent(titleOf(m));
     var ani = m.averageScore ? (m.averageScore / 10).toFixed(2) : "—";
@@ -120,6 +137,12 @@
     var imdb = extLink(m, /imdb/i, "https://www.imdb.com/find/?q=" + q);
     var rt = extLink(m, /rotten/i, "https://www.rottentomatoes.com/search?search=" + q);
     var wiki = extLink(m, /wikipedia/i, "https://en.wikipedia.org/wiki/Special:Search?search=" + q);
+    var wsites = watchSites(m);
+    var watchChips = wsites.length ? wsites.map(function (w) {
+      return '<a class="rate-chip" href="' + VT.esc(w.url) + '" target="_blank" rel="noopener">' + VT.esc(w.site) + ' \u2197</a>';
+    }).join("") :
+      '<a class="rate-chip" href="https://www.crunchyroll.com/search?query=' + q + '" target="_blank" rel="noopener">Crunchyroll \u2197</a>' +
+      '<a class="rate-chip" href="https://www.netflix.com/search?q=' + q + '" target="_blank" rel="noopener">Netflix \u2197</a>';
     return '<div class="rate-rows">' +
       '<div class="rate-row"><span>AniList</span><strong>\u2605 ' + VT.esc(ani) + (mean ? ' <small>(mean ' + VT.esc(mean) + ")</small>" : "") + "</strong></div>" +
       '<div class="rate-row"><span>MyAnimeList</span><strong>' + VT.esc(malTxt) + "</strong></div>" +
@@ -130,7 +153,9 @@
       '<a class="rate-chip" href="' + VT.esc(rt) + '" target="_blank" rel="noopener">Rotten Tomatoes \u2197</a>' +
       '<a class="rate-chip" href="' + VT.esc(wiki) + '" target="_blank" rel="noopener">Wikipedia \u2197</a>' +
       "</div>" +
-      '<p class="src-note" style="margin-top:12px">Scores from AniList and MyAnimeList (via Jikan). IMDb / Rotten Tomatoes don\u2019t offer a free ratings API, so those open their title pages directly.</p>';
+      '<h4 style="margin:18px 0 8px;font-size:14px;letter-spacing:.5px">Where to watch</h4>' +
+      '<div class="rate-chips">' + watchChips + "</div>" +
+      '<p class="src-note" style="margin-top:12px">Scores from AniList and MyAnimeList (via Jikan). IMDb / Rotten Tomatoes don\u2019t offer a free ratings API, so those open their title pages directly. Streaming availability varies by region.</p>';
   }
 
   /* ---------- detail dialog ---------- */
@@ -151,16 +176,19 @@
     var title = titleOf(m);
     var rel = VT.relatedVideos([title].concat((m.title && m.title.romaji ? [m.title.romaji] : []) || []), 4);
     var cached = arguments[1] === true;
+    var factsList = [
+      ["Score", m.averageScore ? (m.averageScore / 10).toFixed(2) + " / 10" : "—"],
+      ["Episodes", m.episodes || "—"],
+      ["Status", String(m.status || "—").replace(/_/g, " ")],
+      ["Format", m.format || "—"],
+      ["Genres", (m.genres || []).slice(0, 4).join(", ") || "—"]
+    ];
+    var wsites0 = watchSites(m);
+    if (wsites0.length) factsList.push(["Watch", wsites0.map(function (w) { return w.site; }).join(", ")]);
     VT.openDetail({
       eyebrow: "ANIME · LIVE", title: title, sub: (m.genres || []).join(" · "),
       img: m.coverImage && (m.coverImage.extraLarge || m.coverImage.large),
-      facts: [
-        ["Score", m.averageScore ? (m.averageScore / 10).toFixed(2) + " / 10" : "—"],
-        ["Episodes", m.episodes || "—"],
-        ["Status", String(m.status || "—").replace(/_/g, " ")],
-        ["Format", m.format || "—"],
-        ["Genres", (m.genres || []).slice(0, 4).join(", ") || "—"]
-      ],
+      facts: factsList,
       tabs: buildTabs(m, rel),
       sourceUrl: m.siteUrl, sourceLabel: "Open on AniList", cached: cached
     });
@@ -225,7 +253,7 @@
     if (db) db.addEventListener("click", function (e) {
       var f = e.target.closest ? e.target.closest(".trailer-facade") : null;
       if (!f || f.classList.contains("playing")) return;
-      var yid = f.getAttribute("data-yt");
+      var yid = (f.getAttribute("data-yt") || "").trim();
       f.classList.add("playing");
       f.innerHTML = '<iframe src="https://www.youtube.com/embed/' + encodeURIComponent(yid) + '?autoplay=1&rel=0" title="Trailer" allow="autoplay; encrypted-media" allowfullscreen></iframe>';
     });

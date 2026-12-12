@@ -186,9 +186,10 @@
       var syn = a.description ? VT.wikiText(a.description, 320) : "";
       var detailUrl = "/anime?s=" + a.id;
       var hasTrailer = !!(a.trailer && a.trailer.id && (a.trailer.site || "").toUpperCase() === "YOUTUBE");
-      var trailerUrl = hasTrailer ? "https://www.youtube.com/watch?v=" + encodeURIComponent(a.trailer.id) : detailUrl;
       var actions = '<div class="spot-actions">' +
-        '<a class="spot-btn primary" href="' + VT.esc(trailerUrl) + '"' + (hasTrailer ? ' target="_blank" rel="noopener"' : "") + '><span>' + (hasTrailer ? "\u25B6 TRAILER" : "\u25B6 WATCH NOW") + "</span></a>" +
+        (hasTrailer
+          ? '<button type="button" class="spot-btn primary" data-trailer="' + VT.esc(a.trailer.id) + '"><span>\u25B6 TRAILER</span></button>'
+          : '<a class="spot-btn primary" href="' + VT.esc(detailUrl) + '"><span>\u25B6 WATCH NOW</span></a>') +
         '<a class="spot-btn ghost" href="' + VT.esc(detailUrl) + '"><span>\u24D8 DETAILS</span></a>' +
         "</div>";
       var logoUrl = a.logoUrl || getLogoUrl(a);
@@ -220,6 +221,10 @@
     window.addEventListener("scroll", syncOverHero, { passive: true });
     window.addEventListener("resize", syncOverHero);
     syncOverHero();
+    intro.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-trailer]") : null;
+      if (b && window.VTPlayer) VT.Player.open(b.getAttribute("data-trailer"));
+    });
     intro.addEventListener("pointerenter", function () { setPaused(true); });
     intro.addEventListener("pointerleave", function () { setPaused(false); });
     intro.addEventListener("focusin", function () { setPaused(true); });

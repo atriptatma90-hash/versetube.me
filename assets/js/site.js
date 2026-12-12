@@ -169,20 +169,20 @@ var VT = (function () {
   }
   var ANIME_Q = "query ($s: String, $id: Int) { Media(search: $s, id: $id, type: ANIME, sort: SEARCH_MATCH) {" +
     "id idMal title { romaji english } coverImage { extraLarge large } bannerImage averageScore meanScore popularity " +
-    "episodes status format genres description(asHtml: false) siteUrl trailer { id site } externalLinks { url site } } }";
+    "episodes status format genres description(asHtml: false) siteUrl trailer { id site } externalLinks { url site } streamingEpisodes { site url } } }";
   function anilistAnime(search, id) {
-    return anilist(ANIME_Q, { s: search || null, id: id || null }, "anime2:" + (id || String(search).toLowerCase())).then(function (r) {
+    return anilist(ANIME_Q, { s: search || null, id: id || null }, "anime3:" + (id || String(search).toLowerCase())).then(function (r) {
       return { anime: r.data.Media, cached: r.cached };
     });
   }
   /* Browse any anime: trending / popular / search (one query, 18 per page). */
   var BROWSE_Q = "query ($sort: [MediaSort], $search: String) { Page(page: 1, perPage: 18) {" +
     "media(type: ANIME, sort: $sort, search: $search) {" +
-    "id idMal title { romaji english } coverImage { extraLarge large } averageScore meanScore popularity seasonYear episodes format status genres description(asHtml: false) trailer { id site } externalLinks { url site } } } }";
+    "id idMal title { romaji english } coverImage { extraLarge large } averageScore meanScore popularity seasonYear episodes format status genres description(asHtml: false) trailer { id site } externalLinks { url site } streamingEpisodes { site url } } } }";
   function anilistBrowse(opts) {
     opts = opts || {};
     var sort = opts.sort || ["TRENDING_DESC"];
-    var key = "browse3:" + sort.join(",") + ":" + (opts.search || "").toLowerCase();
+    var key = "browse4:" + sort.join(",") + ":" + (opts.search || "").toLowerCase();
     return anilist(BROWSE_Q, { sort: sort, search: opts.search || null }, key).then(function (r) {
       return { list: ((r.data.Page || {}).media || []).filter(Boolean), cached: r.cached };
     });
@@ -682,6 +682,8 @@ var VT = (function () {
   /* ---------- shared video player overlay ---------- */
   var Player = {
     open: function (id) {
+      id = String(id || "").trim();
+      if (!id) return;
       var ov = document.getElementById("playerOverlay");
       var wrap = document.getElementById("playerWrap");
       var btn = document.getElementById("watchOnYt");
