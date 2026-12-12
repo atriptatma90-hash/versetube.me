@@ -155,7 +155,7 @@ select,input[type="text"],textarea{background-color:var(--soft);border:1px solid
 .short-card .meta{font-size:11px;color:var(--faint);margin-top:2px}
 /* ---- detail dialog ---- */
 dialog{border:1px solid var(--border);padding:0;border-radius:16px;background:var(--surface);color:var(--text);width:min(1080px,calc(100vw - 24px));height:min(94vh,980px);max-height:96vh;box-shadow:0 24px 100px #0009;overflow:hidden}
-dialog::backdrop{background:#0009;backdrop-filter:blur(3px)}
+dialog::backdrop{background:#0009}
 .detail-shell{display:flex;flex-direction:column;max-height:96vh;height:100%}
 .detail-header{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:10px 52px 4px 16px;align-items:start}
 .detail-art{height:64px;border-radius:10px;overflow:hidden;background:var(--soft);position:relative}
@@ -363,7 +363,9 @@ body.over-hero .topbar-actions .search-box{background:#00000045 !important;borde
 body.over-hero .vt-burger{background:#00000045;border-color:#ffffff38;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 body.over-hero .pill-nav{background:#00000045 !important;border-color:#ffffff30;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 body.over-hero .vt-chat-btn,body.over-hero .vt-about-btn,body.over-hero .kbd-hint{background:#00000045;border-color:#ffffff38;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-body.over-hero .brand{background:#00000040;border-color:#ffffff2e;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+body.over-hero .brand{background:transparent;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+body.over-hero .vt-burger{background:transparent !important;border:0 !important;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none !important}
+body.over-hero .brand img{box-shadow:none;border-radius:0;background:transparent}
 @media(min-width:621px){.intro.has-spot{margin-top:-100px;padding-top:136px}}
 .intro.has-spot::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.28),transparent 26%),linear-gradient(90deg,rgba(0,0,0,.74) 0%,rgba(0,0,0,.46) 46%,rgba(0,0,0,.12) 80%),linear-gradient(0deg,rgba(0,0,0,.82),transparent 52%)}
 .intro.has-spot>:not(.spot-slides):not(.spot-cap):not(.spot-dots):not(.spot-info):not(.spot-arrow){position:relative;z-index:2}
@@ -492,7 +494,7 @@ body.re-mode.re-blue .vt-foot-mark{background:linear-gradient(135deg,#38bdf8,#25
 .shell{display:block}
 .sidebar{position:fixed;top:0;left:0;height:100dvh;width:262px;z-index:90;transform:translateX(-105%);transition:transform .35s cubic-bezier(.3,1,.3,1);box-shadow:24px 0 60px #0008}
 body.side-open .sidebar{transform:none}
-.vt-side-backdrop{position:fixed;inset:0;background:#0009;backdrop-filter:blur(3px);z-index:89;opacity:0;pointer-events:none;transition:opacity .3s}
+.vt-side-backdrop{position:fixed;inset:0;background:#0009;z-index:89;opacity:0;pointer-events:none;transition:opacity .3s}
 body.side-open .vt-side-backdrop{opacity:1;pointer-events:auto}
 .vt-side-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--soft);color:var(--text);font-size:19px;line-height:1;z-index:2}
 .vt-burger{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(12px);color:var(--text);display:grid;place-items:center;flex:none;cursor:pointer}
@@ -744,4 +746,12 @@ body.re-mode .media-card::after{content:"+";position:absolute;top:8px;right:8px;
   .top10-card{width:118px}
   .top10-skel{width:118px;height:177px}
   #homeWalls .wall-strip-card{flex-basis:232px}
+}
+/* ---- YouTube-style push drawer: content shifts, no overlay blur ---- */
+.workspace{transition:margin-left .35s cubic-bezier(.3,1,.3,1)}
+@media(min-width:851px){
+  body.side-open .workspace{margin-left:262px}
+  body.side-open .vt-side-backdrop{opacity:0;pointer-events:none}
+  body.side-open .sidebar{box-shadow:none}
+  body.side-open .intro.has-spot{width:auto;margin-left:0}
 }

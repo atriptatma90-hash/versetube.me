@@ -1636,7 +1636,7 @@ var VT = (function () {
       var u = null, guard = 0, text = "";
       do {
         u = chatPick(CHAT_USERS); guard++;
-      } while (u.n === lastChatUser && guard < 8);
+      } while (guard < 12 && (u.n === lastChatUser || recentChat.slice(-3).some(function (x) { return x.n === u.n; })));
       lastChatUser = u.n;
       var reply = null;
       if ((wantReply || Math.random() < 0.3) && recentChat.length) {
