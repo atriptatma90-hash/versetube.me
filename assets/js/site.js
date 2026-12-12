@@ -854,6 +854,16 @@ var VT = (function () {
     }
     var actionsEl = topbar.querySelector(".topbar-actions");
     if (actionsEl && !actionsEl.querySelector(".vt-about-btn")) {
+      var msb = document.createElement("button");
+      msb.type = "button";
+      msb.className = "mobile-search-btn";
+      msb.setAttribute("aria-label", "Search");
+      msb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+      msb.addEventListener("click", function () {
+        var open = document.body.classList.toggle("search-open");
+        if (open) { var inp2 = document.getElementById("topSearch"); if (inp2) setTimeout(function () { inp2.focus(); }, 60); }
+      });
+      actionsEl.insertBefore(msb, yt);
       var ab = document.createElement("button");
       ab.type = "button";
       ab.className = "vt-about-btn";
@@ -1532,6 +1542,22 @@ var VT = (function () {
       '<input class="chat-input" id="chatInput" placeholder="Sign in to chat" autocomplete="off" maxlength="240">' +
       '<button type="submit" class="chat-send" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>';
     document.body.appendChild(panel);
+    var ticker = document.createElement("button");
+    ticker.type = "button";
+    ticker.className = "chat-ticker";
+    ticker.setAttribute("aria-label", "Open live chat");
+    ticker.innerHTML = '<span class="chat-ticker-dot"></span><span class="chat-ticker-name">GLOBAL</span><span class="chat-ticker-text">live chat</span><span class="chat-ticker-count">117,369 here</span>';
+    document.body.appendChild(ticker);
+    var tickName = ticker.querySelector(".chat-ticker-name");
+    var tickText = ticker.querySelector(".chat-ticker-text");
+    var tickCount = ticker.querySelector(".chat-ticker-count");
+    function updateTicker(m) {
+      if (!tickName || !m) return;
+      tickName.textContent = m.n;
+      tickName.style.color = m.gold ? "#facc15" : (m.c || "#e8e8ef");
+      tickText.textContent = String(m.t || "").replace(/\[spoiler\]|\[\/spoiler\]/g, "");
+    }
+    ticker.addEventListener("click", function () { panel.classList.add("open"); setTimeout(function () { input.focus(); }, 250); });
     var msgs = panel.querySelector("#chatMsgs");
     var input = panel.querySelector("#chatInput");
     var countEl = panel.querySelector("#chatCount");
@@ -1695,6 +1721,7 @@ var VT = (function () {
       var sm = makeAmbientMessage(si === 4 || si === 7);
       sm.mins = 36 - si * 4;
       msgs.appendChild(msgEl(sm));
+      updateTicker(sm);
     }
     try {
       var mineSaved = JSON.parse(localStorage.getItem("vt-chatmine") || "[]");
@@ -1718,6 +1745,7 @@ var VT = (function () {
         }
         var mm = makeAmbientMessage(false);
         function post() {
+          updateTicker(mm);
           msgs.appendChild(msgEl(mm));
           var all = msgs.querySelectorAll(".chat-msg");
           while (all.length > 60) msgs.removeChild(all[0]);
@@ -1739,6 +1767,7 @@ var VT = (function () {
     setInterval(function () {
       online = Math.max(900, online + Math.floor(Math.random() * 61) - 30);
       countEl.textContent = online.toLocaleString() + " here";
+      if (tickCount) tickCount.textContent = online.toLocaleString() + " here";
     }, 5000);
     countEl.textContent = online.toLocaleString() + " here";
     /* music bar */
@@ -1817,6 +1846,7 @@ var VT = (function () {
         toast("Posting as " + name);
       }
       var mine = { n: name, c: "#a3e635", seed: name, t: v, mins: 0 };
+      updateTicker(mine);
       msgs.appendChild(msgEl(mine));
       scrollChat();
       input.value = "";
