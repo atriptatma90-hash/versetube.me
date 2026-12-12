@@ -1588,7 +1588,17 @@ var VT = (function () {
       syncBtn();
       try { localStorage.setItem("vt-bgm", on ? "on" : "off"); } catch (e) {}
     }
-    btn.addEventListener("click", function () { setPlaying(au.paused); });
+    var bgmPressTimer = null, bgmLongPressed = false;
+    btn.addEventListener("pointerdown", function () {
+      bgmLongPressed = false;
+      bgmPressTimer = setTimeout(function () { bgmLongPressed = true; pop.classList.add("open"); }, 450);
+    });
+    btn.addEventListener("pointerup", function () { if (bgmPressTimer) clearTimeout(bgmPressTimer); });
+    btn.addEventListener("pointerleave", function () { if (bgmPressTimer) clearTimeout(bgmPressTimer); });
+    btn.addEventListener("click", function () {
+      if (bgmLongPressed) { bgmLongPressed = false; return; }
+      setPlaying(au.paused);
+    });
     caret.addEventListener("click", function (e) { e.stopPropagation(); pop.classList.toggle("open"); });
     pop.addEventListener("click", function (e) { e.stopPropagation(); });
     document.addEventListener("click", function (e) {
