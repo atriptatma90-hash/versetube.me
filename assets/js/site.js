@@ -79,7 +79,12 @@ var VT = (function () {
       return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]);
     }).join("&");
     var url = "https://" + wiki + ".fandom.com/api.php?origin=*&format=json&" + q;
-    return fetchJSON(url, { cacheKey: cacheKey || ("fandom:" + wiki + ":" + q) });
+    var key2 = cacheKey || ("fandom:" + wiki + ":" + q);
+    return fetchJSON(url, { cacheKey: key2 }).catch(function () {
+      var proxyUrl = "https://vt-proxy-xi.vercel.app/api/proxy?url=" + encodeURIComponent(
+        "https://" + wiki + ".fandom.com/api.php?format=json&" + q);
+      return fetchJSON(proxyUrl, { cacheKey: key2 + ":proxy", ttl: 3600e3 });
+    });
   }
   function fandomSearch(wiki, term, limit) {
     return fandom(wiki, { action: "query", list: "search", srsearch: term, srlimit: limit || 8, srnamespace: 0 },
@@ -136,7 +141,10 @@ var VT = (function () {
       "fandom-wiki:" + wiki + ":" + title).then(function (r) {
       var wt = r.data.parse && r.data.parse.wikitext ? r.data.parse.wikitext["*"] : "";
       var pageUrl = "https://" + wiki + ".fandom.com/wiki/" + encodeURIComponent(title.replace(/ /g, "_"));
-      return { text: wikitextSummary(wt, maxChars), pageUrl: pageUrl, cached: r.cached };
+      var fm = String(wt).match(/\[\[(?:File|Image):([^\]\n|]+)/i);
+      var firstImg = fm ? ("https://" + wiki + ".fandom.com/wiki/Special:FilePath/" +
+        encodeURIComponent(fm[1].trim().replace(/ /g, "_")) + "?width=800") : null;
+      return { text: wikitextSummary(wt, maxChars), pageUrl: pageUrl, img: firstImg, cached: r.cached };
     });
   }
 
@@ -1510,6 +1518,102 @@ var VT = (function () {
       return seq;
     }).then(saveAndDispatch).catch(function () { saveAndDispatch(); });
   }
+  /* ---- background music (Pixabay royalty-free lofi, human-created) ---- */
+  function initBGM() {
+    if (document.querySelector(".bgm-cluster")) return;
+    var actions = document.querySelector(".topbar-actions");
+    var yt = document.querySelector(".yt-link");
+    if (!actions) return;
+    var TRACKS = [
+      { t: "Coffee Lofi - Chill Lofi Ambient", a: "Lofi_Music_Library", src: "https://cdn.pixabay.com/audio/2025/12/30/audio_c6c6e726a9.mp3" },
+      { t: "Anime Opening Emotional Journey", a: "alex-morgan", src: "https://cdn.pixabay.com/audio/2026/07/25/audio_f9cd18c4c9.mp3" },
+      { t: "Lofi - Lofi Chill - Lofi Girl", a: "MondaMusic", src: "https://cdn.pixabay.com/audio/2026/02/26/audio_0462234e77.mp3" },
+      { t: "lofi jazz music", a: "lofidreams", src: "https://cdn.pixabay.com/audio/2026/02/15/audio_808b227045.mp3" },
+      { t: "Lofi girl chill lofi beats - lofi ambient", a: "Lofi_Music_Library", src: "https://cdn.pixabay.com/audio/2026/01/06/audio_2e752c8e21.mp3" }
+    ];
+    var idx = 0, vol = 10;
+    try {
+      var si = parseInt(localStorage.getItem("vt-bgm-track") || "0", 10);
+      if (si >= 0 && si < TRACKS.length) idx = si;
+      var sv = parseInt(localStorage.getItem("vt-bgm-vol") || "10", 10);
+      if (!isNaN(sv)) vol = Math.max(0, Math.min(100, sv));
+    } catch (e) {}
+    var au = document.createElement("audio");
+    au.preload = "none";
+    au.volume = vol / 100;
+    var cluster = document.createElement("span");
+    cluster.className = "bgm-cluster";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "bgm-btn";
+    btn.setAttribute("aria-label", "Play background music");
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+    var caret = document.createElement("button");
+    caret.type = "button";
+    caret.className = "bgm-caret";
+    caret.textContent = "\u25BE";
+    caret.setAttribute("aria-label", "Music options");
+    var pop = document.createElement("span");
+    pop.className = "bgm-pop";
+    pop.innerHTML = '<span class="bgm-pop-row"><label>Volume</label><input type="range" class="bgm-vol" min="0" max="100" step="1" value="' + vol + '"></span>' +
+      TRACKS.map(function (t, i) {
+        return '<button type="button" class="bgm-track' + (i === idx ? " on" : "") + '" data-i="' + i + '">' + esc(t.t) + "<small>" + esc(t.a) + " \u00b7 Pixabay</small></button>";
+      }).join("");
+    cluster.appendChild(btn);
+    cluster.appendChild(caret);
+    cluster.appendChild(pop);
+    actions.insertBefore(cluster, yt);
+    document.body.appendChild(au);
+    function syncBtn() {
+      var playing = !au.paused;
+      btn.classList.toggle("on", playing);
+      btn.setAttribute("aria-label", playing ? "Pause background music" : "Play background music");
+      btn.title = TRACKS[idx].t + " \u2014 " + TRACKS[idx].a + (playing ? "" : " (click to play, 10% volume)");
+    }
+    function applyTrack(i, autoplay) {
+      idx = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
+      au.src = TRACKS[idx].src;
+      try { localStorage.setItem("vt-bgm-track", String(idx)); } catch (e) {}
+      pop.querySelectorAll(".bgm-track").forEach(function (b, bi) { b.classList.toggle("on", bi === idx); });
+      syncBtn();
+      if (autoplay) au.play().then(syncBtn).catch(function () { syncBtn(); });
+    }
+    function setPlaying(on) {
+      if (on) {
+        if (!au.src) au.src = TRACKS[idx].src;
+        au.play().then(function () { syncBtn(); toast("BGM: " + TRACKS[idx].t); }).catch(function () { syncBtn(); });
+      } else {
+        au.pause();
+      }
+      syncBtn();
+      try { localStorage.setItem("vt-bgm", on ? "on" : "off"); } catch (e) {}
+    }
+    btn.addEventListener("click", function () { setPlaying(au.paused); });
+    caret.addEventListener("click", function (e) { e.stopPropagation(); pop.classList.toggle("open"); });
+    pop.addEventListener("click", function (e) { e.stopPropagation(); });
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest || !e.target.closest(".bgm-cluster")) pop.classList.remove("open");
+    });
+    var slider = pop.querySelector(".bgm-vol");
+    slider.addEventListener("input", function () {
+      vol = parseInt(slider.value, 10) || 0;
+      au.volume = vol / 100;
+      try { localStorage.setItem("vt-bgm-vol", String(vol)); } catch (e) {}
+    });
+    pop.querySelectorAll(".bgm-track").forEach(function (b) {
+      b.addEventListener("click", function () {
+        applyTrack(parseInt(b.getAttribute("data-i"), 10), true);
+        try { localStorage.setItem("vt-bgm", "on"); } catch (e) {}
+      });
+    });
+    au.addEventListener("ended", function () { applyTrack(idx + 1, true); });
+    au.addEventListener("play", syncBtn);
+    au.addEventListener("pause", syncBtn);
+    applyTrack(idx, false);
+    var pref = "off";
+    try { pref = localStorage.getItem("vt-bgm") || "off"; } catch (e) {}
+    if (pref === "on") au.play().then(syncBtn).catch(function () { syncBtn(); });
+  }
   /* ---- live chat panel (ambient global chat, Re:Anime-style) ---- */
   function initChat() {
     if (document.querySelector(".re-chat-panel")) return;
@@ -1940,6 +2044,7 @@ var VT = (function () {
     lights.setAttribute("aria-hidden", "true");
     document.body.appendChild(lights);
     initChrome();
+    initBGM();
     positionWinterChrome();
     buildLights();
     /* garland parent is set by positionWinterChrome (pill on desktop,

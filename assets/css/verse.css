@@ -841,6 +841,21 @@ html,body{overflow-x:clip}
   .mobile-pill-nav .nav-button{font-size:8px;letter-spacing:0}
   body .intro.has-spot,body.re-mode .intro.has-spot{min-height:68vh}
 }
+/* ---- background music (Pixabay royalty-free, human-created) ---- */
+.bgm-cluster{position:relative;display:inline-flex;align-items:center;gap:2px;flex:none}
+.bgm-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--soft);color:var(--muted);display:grid;place-items:center;cursor:pointer;flex:none}
+.bgm-btn svg{width:18px;height:18px}
+.bgm-btn.on{color:var(--accent);border-color:var(--accent)}
+.bgm-caret{width:18px;height:38px;background:none;border:0;color:var(--muted);cursor:pointer;font-size:10px;padding:0;line-height:1}
+.bgm-pop{position:absolute;top:calc(100% + 8px);right:0;width:238px;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 18px 44px #000a;padding:12px;display:none;flex-direction:column;gap:5px;z-index:95}
+.bgm-pop.open{display:flex}
+.bgm-pop-row{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;font-weight:700;padding-bottom:6px}
+.bgm-vol{flex:1;accent-color:var(--accent);min-width:0}
+.bgm-track{text-align:left;background:transparent;border:1px solid transparent;color:var(--text);border-radius:9px;padding:7px 9px;cursor:pointer;font:inherit;font-size:13px;font-weight:700}
+.bgm-track small{display:block;color:var(--muted);font-size:10.5px;font-weight:500;margin-top:1px}
+.bgm-track.on{background:var(--accent-soft);border-color:var(--border);color:var(--accent)}
+.bgm-track:hover{background:var(--hover)}
+@media(max-width:620px){.bgm-caret{display:none}.bgm-btn{width:34px;height:34px}.mobile-search-btn{display:none}}
 /* ---- ice accent toggle (Cinejoy blue/green; Re:Anime uses re-green/re-blue) ---- */
 body.ice-green:not(.re-mode){--accent:#a3e635;--accent-soft:#1d2b08;--primary:#16a34a;--primary-hover:#15803d}
 body.ice-blue:not(.re-mode){--accent:#38bdf8;--accent-soft:#0b2a3a;--primary:#2563eb;--primary-hover:#0284c7}
