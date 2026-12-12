@@ -1377,7 +1377,7 @@ var VT = (function () {
     loadTrend("TRENDING_DESC");
   }
   /* ---- auto-integrate YouTube uploads (RSS via owned vt-proxy, cached) ---- */
-  var YT_CHANNEL_ID = "UCR1eDerr3QoUAwjucC1i7AQ";
+  var YT_CHANNEL_ID = "UC4gJt6UJCGfY5EvMSIkJcRw"; /* @TheVerseTube canonical channel ID */
   function fmtViewsYT(n) {
     n = parseInt(n, 10) || 0;
     if (n < 1000) return n + " views";
@@ -1427,12 +1427,12 @@ var VT = (function () {
     window.VIDEOS = out;
     var vc = document.getElementById("navVideoCount");
     if (vc) vc.textContent = out.length;
-    try { localStorage.setItem("vt:autoVideos", JSON.stringify({ t: Date.now(), v: list })); } catch (e) {}
+    try { localStorage.setItem("vt:autoVideos2", JSON.stringify({ t: Date.now(), v: list })); } catch (e) {}
     window.dispatchEvent(new CustomEvent("vt:videos"));
   }
   function autoVideos() {
     var cached = null;
-    try { cached = JSON.parse(localStorage.getItem("vt:autoVideos") || "null"); } catch (e) {}
+    try { cached = JSON.parse(localStorage.getItem("vt:autoVideos2") || "null"); } catch (e) {}
     if (cached && cached.v && cached.v.length) {
       mergeAutoVideos(cached.v);
       applyStatsCache();
@@ -1483,7 +1483,7 @@ var VT = (function () {
     var c = statsCacheGet();
     if (c && c.t && Date.now() - c.t < 24 * 3600e3) return;
     var rssIds = {};
-    try { var ac = JSON.parse(localStorage.getItem("vt:autoVideos") || "null"); ((ac && ac.v) || []).forEach(function (v) { rssIds[v.id] = 1; }); } catch (e) {}
+    try { var ac = JSON.parse(localStorage.getItem("vt:autoVideos2") || "null"); ((ac && ac.v) || []).forEach(function (v) { rssIds[v.id] = 1; }); } catch (e) {}
     var targets = (window.VIDEOS || []).filter(function (v) { return !rssIds[v.id]; }).slice(0, 24);
     if (!targets.length) return;
     var found = {};
