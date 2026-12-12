@@ -830,14 +830,7 @@ var VT = (function () {
       burger.className = "vt-burger";
       burger.setAttribute("aria-label", "Open menu");
       burger.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16" style="stroke:var(--accent)"/><path d="M4 12h16" stroke="#ffffff"/><path d="M4 17h11" stroke="#8b8b93"/></svg>';
-      burger.addEventListener("click", function () {
-        if (window.innerWidth >= 1024) {
-          var rail = document.body.classList.toggle("side-rail");
-          try { localStorage.setItem("vt-side", rail ? "rail" : "open"); } catch (e) {}
-        } else {
-          document.body.classList.toggle("side-open");
-        }
-      });
+      burger.addEventListener("click", function () { document.body.classList.toggle("side-open"); });
       topbar.insertBefore(burger, topbar.firstChild);
     }
     var brand = sidebar.querySelector(".brand");
@@ -2231,14 +2224,26 @@ var VT = (function () {
       var v = input.value.trim();
       if (!v) return;
       var name = null;
-      try { name = localStorage.getItem("vt-chatname"); } catch (err) {}
+      try {
+        if (VT._auth && VT._auth.displayName()) name = VT._auth.displayName();
+      } catch (err) {}
+      if (!name) { try { name = localStorage.getItem("vt-chatname"); } catch (err) {} }
       if (!name) {
         name = "Guest-" + Math.floor(1000 + Math.random() * 9000);
         try { localStorage.setItem("vt-chatname", name); } catch (err) {}
         input.placeholder = "Message as " + name + "\u2026";
         toast("Posting as " + name);
       }
-      var mine = { n: name, c: "#a3e635", seed: name, t: v, mins: 0 };
+      var effColor = "#a3e635";
+      try {
+        var ep = VT._auth && VT._auth.profile;
+        if (ep) {
+          if (ep.effect === "spiral") effColor = "#38bdf8";
+          else if (ep.effect === "bolt") effColor = "#f87171";
+          else if (ep.effect === "moon") effColor = "#a5b4fc";
+        }
+      } catch (err) {}
+      var mine = { n: name, c: effColor, seed: name, t: v, mins: 0 };
       updateTicker(mine, true);
       msgs.appendChild(msgEl(mine));
       scrollChat();
@@ -2425,6 +2430,7 @@ var VT = (function () {
     initFeedback();
     initChat();
     initNewsTicker();
+    if (window.VTAuthUI) VTAuthUI.init();
     initFooter();
     var layoutParam = /[?&]layout=(re-blue|re-green|re|std)/.exec(location.search);
     var storedLayout = "std";
