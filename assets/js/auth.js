@@ -110,6 +110,7 @@
       dlg.querySelectorAll(".vt-auth-tab").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-mode") === m); });
       dlg.querySelector("#authNameRow").style.display = m === "signup" ? "" : "none";
       dlg.querySelector("#authName").required = m === "signup";
+      dlg.querySelector("#authPass").autocomplete = m === "signup" ? "new-password" : "current-password";
       dlg.querySelector("#authSubmit").textContent = m === "signup" ? "Create account" : "Sign in";
       dlg.querySelector("#authErr").textContent = "";
     }
@@ -169,6 +170,24 @@
       }).then(function () { dlg.close(); toast("Signed in"); }).catch(function (err) { errEl.textContent = errText(err); });
     });
     dlg._setMode = setMode;
+    function bindPaste(input) {
+      if (!input) return;
+      input.addEventListener("paste", function (e) {
+        var cd = e.clipboardData || window.clipboardData;
+        var text = cd ? cd.getData("text") : "";
+        if (!text) return;
+        e.preventDefault();
+        var start = (typeof input.selectionStart === "number") ? input.selectionStart : input.value.length;
+        var end = (typeof input.selectionEnd === "number") ? input.selectionEnd : input.value.length;
+        input.value = input.value.slice(0, start) + text + input.value.slice(end);
+        var pos = start + text.length;
+        try { input.setSelectionRange(pos, pos); } catch (err) {}
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    }
+    bindPaste(dlg.querySelector("#authEmail"));
+    bindPaste(dlg.querySelector("#authPass"));
+    bindPaste(dlg.querySelector("#authName"));
     return dlg;
   }
 
@@ -177,6 +196,10 @@
     if (dlg._setMode) dlg._setMode(mode || "signin");
     if (typeof dlg.showModal === "function") { try { dlg.showModal(); } catch (e) { dlg.setAttribute("open", ""); } }
     else dlg.setAttribute("open", "");
+    setTimeout(function () {
+      var em = dlg.querySelector("#authEmail");
+      if (em) { try { em.focus(); em.select(); } catch (e) {} }
+    }, 60);
   }
 
   function ensureMenu() {
