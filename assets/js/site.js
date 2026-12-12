@@ -182,7 +182,7 @@ var VT = (function () {
   function anilistBrowse(opts) {
     opts = opts || {};
     var sort = opts.sort || ["TRENDING_DESC"];
-    var key = "browse2:" + sort.join(",") + ":" + (opts.search || "").toLowerCase();
+    var key = "browse3:" + sort.join(",") + ":" + (opts.search || "").toLowerCase();
     return anilist(BROWSE_Q, { sort: sort, search: opts.search || null }, key).then(function (r) {
       return { list: ((r.data.Page || {}).media || []).filter(Boolean), cached: r.cached };
     });
@@ -827,7 +827,7 @@ var VT = (function () {
       burger.type = "button";
       burger.className = "vt-burger";
       burger.setAttribute("aria-label", "Open menu");
-      burger.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+      burger.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16" style="stroke:var(--accent)"/><path d="M4 12h16" stroke="#ffffff"/><path d="M4 17h11" stroke="#8b8b93"/></svg>';
       burger.addEventListener("click", function () { document.body.classList.toggle("side-open"); });
       topbar.insertBefore(burger, topbar.firstChild);
     }
@@ -1334,9 +1334,9 @@ var VT = (function () {
           var sc = a.averageScore ? "\u2605 " + (a.averageScore / 10).toFixed(1) : "";
           var meta = [a.format ? a.format.replace(/_/g, " ") : "", a.episodes ? a.episodes + " ep" : ""].filter(Boolean).join(" \u00b7 ");
           var cover = a.coverImage && (a.coverImage.large || a.coverImage.extraLarge);
-          return '<li><a class="re-trend-item" href="/anime.html?s=' + a.id + '"><span class="re-rank">' + (i + 1) + '</span><span class="re-trend-txt"><h4>' + esc(t) + '</h4><div class="re-meta">' + esc(sc) + (sc && meta ? " " : "") + "<span>" + esc(meta) + "</span></div></span>" +
-            (cover ? '<span class="re-trend-thumb"><img src="' + esc(cover) + '" alt="" loading="lazy" onerror="this.parentNode.style.display=\'none\'"><span class="re-thumb-num">' + (i + 1) + "</span></span>" : "") +
-            "</a></li>";
+          var bgStyle = cover ? ' style="background-image:url(' + esc(cover) + ')"' : "";
+          return '<li><a class="re-trend-item" href="/anime.html?s=' + a.id + '"' + bgStyle + '><span class="re-rank">' + (i + 1) + '</span><span class="re-trend-txt"><h4>' + esc(t) + '</h4><div class="re-meta">' + esc(sc) + (sc && meta ? " " : "") + "<span>" + esc(meta) + "</span></div></span>" +
+            '<span class="re-thumb-num">' + (i + 1) + "</span></a></li>";
         }).join("") : '<li class="re-trend-load">No data right now.</li>';
       }).catch(function () { list.innerHTML = '<li class="re-trend-load">Trending unavailable.</li>'; });
     }

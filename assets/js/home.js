@@ -59,6 +59,23 @@
       dots.appendChild(b);
     });
     intro.insertBefore(layer, intro.firstChild);
+    var info = document.createElement("div");
+    info.className = "spot-info";
+    intro.appendChild(info);
+    var prevB = document.createElement("button");
+    prevB.type = "button";
+    prevB.className = "spot-arrow prev";
+    prevB.setAttribute("aria-label", "Previous spotlight");
+    prevB.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5L8 12l6.5 7.5"/></svg>';
+    prevB.addEventListener("click", function () { go(idx - 1); restartTimer(); });
+    intro.appendChild(prevB);
+    var nextB = document.createElement("button");
+    nextB.type = "button";
+    nextB.className = "spot-arrow next";
+    nextB.setAttribute("aria-label", "Next spotlight");
+    nextB.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 4.5L16 12l-6.5 7.5"/></svg>';
+    nextB.addEventListener("click", function () { go(idx + 1); restartTimer(); });
+    intro.appendChild(nextB);
     intro.appendChild(cap);
     intro.appendChild(dots);
     var idx = 0, timer = null, paused = false;
@@ -76,6 +93,16 @@
       cap.classList.remove("pop");
       void cap.offsetWidth;
       cap.classList.add("pop");
+      var ACCENTS = ["#a3e635", "#38bdf8", "#f472b6", "#fb923c", "#a78bfa"];
+      var badges = '<span class="spot-badges">' +
+        (a.averageScore ? '<span class="spot-badge gold">\u2605 ' + (a.averageScore / 10).toFixed(1) + "</span>" : "") +
+        (a.format ? '<span class="spot-badge">' + VT.esc(String(a.format).replace(/_/g, " ")) + "</span>" : "") +
+        (a.seasonYear ? '<span class="spot-badge">' + a.seasonYear + "</span>" : "") +
+        "</span>";
+      var syn = a.description ? VT.wikiText(a.description, 320) : "";
+      info.innerHTML = badges +
+        '<div class="spot-logo" style="--sa:' + ACCENTS[idx % ACCENTS.length] + '">' + VT.esc(t) + "</div>" +
+        (syn ? '<p class="spot-syn">' + VT.esc(syn) + "</p>" : "");
     }
     function go(n) { idx = (n + slides.length) % slides.length; render(); }
     function restartTimer() {

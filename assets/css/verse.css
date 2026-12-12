@@ -2,7 +2,7 @@
    sticky icon sidebar + workspace topbar, theme tokens, panels, cards,
    filter tabs, layout switch, tabbed detail dialog, toast. */
 @charset "UTF-8";
-@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Montserrat:ital,wght@1,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:ital,wght@1,800&family=Montserrat:ital,wght@1,900&display=swap');
 :root{
   --bg:#0f0e14;--surface:#1a1626;--soft:#241d33;--hover:#2e2540;
   --text:#f5f1ff;--muted:#b3a8c9;--faint:#9a8fb2;
@@ -357,7 +357,7 @@ button,a,.media-card,.short-card,.wall-card{touch-action:manipulation}
 /* ---- cinejoy integrations: spotlight hero, scroll-top, toast fill, shelf arrows, image fade ---- */
 .intro.has-spot{position:relative;width:100vw;margin-left:calc(50% - 50vw);margin-top:-32px;margin-bottom:24px;border-radius:0;overflow:hidden;padding:36px max(32px,calc(50vw - 560px)) 96px;border:0;border-bottom:1px solid var(--border);background:var(--surface);min-height:56vh;align-items:flex-end}
 .intro.has-spot::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--bg) 94%,transparent) 0%,color-mix(in srgb,var(--bg) 80%,transparent) 46%,color-mix(in srgb,var(--bg) 30%,transparent) 78%),linear-gradient(0deg,color-mix(in srgb,var(--bg) 85%,transparent),transparent 46%)}
-.intro.has-spot>:not(.spot-slides):not(.spot-cap):not(.spot-dots){position:relative;z-index:2}
+.intro.has-spot>:not(.spot-slides):not(.spot-cap):not(.spot-dots):not(.spot-info):not(.spot-arrow){position:relative;z-index:2}
 .intro.has-spot p{text-shadow:0 1px 10px #000a}
 .spot-slides{position:absolute!important;inset:0;z-index:0}
 .spot-slide{position:absolute;inset:0;opacity:0;transition:opacity 1s ease}
@@ -508,16 +508,17 @@ body.re-mode{--bg:#050506;--surface:#0c0c0e;--soft:#131316;--hover:#1b1b1f;--tex
 body.re-mode.re-blue{--accent:#38bdf8;--accent-soft:#0b2a3a;--primary:#2563eb;--primary-hover:#0284c7}
 body.re-mode .brand-mark{display:none}
 body.re-mode .brand span{font-style:normal}
-body.re-mode .vr-logo-re{color:#a3e635;font-family:"Archivo Black","Montserrat",system-ui,sans-serif;font-style:italic;font-weight:900;font-size:30px;letter-spacing:-1px;display:inline-block}
+body.re-mode .vr-logo-re{color:#a3e635;font-family:"Barlow Condensed","Archivo Black",system-ui,sans-serif;font-style:italic;font-weight:800;font-size:38px;letter-spacing:-.5px;display:inline-block}
 body.re-mode.re-blue .vr-logo-re{color:#38bdf8}
-body.re-mode .vr-logo-slash{display:inline-block;width:15px;height:42px;background:linear-gradient(180deg,var(--accent),#65a30d);clip-path:polygon(58% 0,92% 0,52% 46%,84% 46%,28% 100%,44% 58%,12% 58%);margin:0 -3px;vertical-align:-9px}
+body.re-mode .vr-logo-slash{display:inline-block;width:5px;height:52px;background:linear-gradient(180deg,var(--accent),#65a30d);transform:skewX(-24deg) rotate(6deg);margin:0 -2px;vertical-align:-13px;border-radius:3px}
 body.re-mode.re-blue .vr-logo-slash{background:linear-gradient(180deg,var(--accent),#2563eb)}
-body.re-mode .vr-logo-tube{color:#fff;font-family:"Archivo Black","Montserrat",system-ui,sans-serif;font-style:italic;font-weight:900;font-size:30px;letter-spacing:-1px;display:inline-block}
+body.re-mode .vr-logo-tube{color:#fff;font-family:"Barlow Condensed","Archivo Black",system-ui,sans-serif;font-style:italic;font-weight:800;font-size:38px;letter-spacing:-.5px;display:inline-block}
 body.re-mode .vr-logo-tag{display:block;font-size:7.5px;letter-spacing:3.2px;color:#8b8b93;font-weight:700;font-style:normal;margin-top:1px}
 body.re-mode .brand>span:not(.brand-mark){transform:skewX(-6deg)}
 body.re-mode .vr-logo-tag{transform:skewX(6deg)}
-body.re-mode .workspace{margin-left:64px}
-body.re-mode .pill-nav,body.re-mode .vt-burger{display:none}
+body.re-mode .vr-logo-tube::after{content:"\2726";color:var(--accent);font-size:13px;vertical-align:super;margin-left:2px;font-style:normal}
+body.re-mode .workspace{margin-left:0}
+body.re-mode .pill-nav{display:none}
 body.re-mode .topbar{background:#050506f2;border-bottom:1px solid #1c1c1f;height:64px}
 body.re-mode .topbar-actions{margin-left:auto}
 body.re-mode .topbar-actions .search-box{width:min(420px,38vw);opacity:1;padding:0 14px;border-width:1px;background:#111113;border-color:#26262b;height:44px}
@@ -531,7 +532,13 @@ body.re-mode .intro .button:active{transform:skewX(-12deg) scale(.96)}
 body.re-mode .button:active{transform:scale(.95)}
 body.re-mode .vt-loadbar i{background:var(--accent)}
 .re-rail{position:fixed;left:0;top:0;bottom:0;width:64px;z-index:80;display:none;flex-direction:column;align-items:center;padding:14px 0;gap:6px;background:#000;border-right:1px solid #1c1c1f}
-body.re-mode .re-rail{display:flex}
+body.re-mode .re-rail{display:none}
+body.re-mode .sidebar{background:#050506f2;backdrop-filter:blur(16px)}
+body.re-mode .sidebar .nav-heading{color:#8b8b93;display:flex;align-items:center;gap:9px}
+body.re-mode .sidebar .nav-heading::before{content:"";width:4px;height:14px;background:var(--accent);border-radius:2px;flex:none}
+body.re-mode .sidebar .nav-button svg{background:#ffffff0d;border:1px solid #ffffff14;border-radius:9px;padding:7px;width:20px;height:20px;box-sizing:content-box}
+body.re-mode .vt-side-close{left:14px;right:auto;top:14px;background:transparent;border-color:transparent;font-size:24px;color:#fff}
+body.re-mode .vr-logo-tag{display:none}
 .rail-btn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#a1a1aa;font-size:0;text-decoration:none;border:0;background:transparent;cursor:pointer;flex:none}
 .rail-btn svg{width:20px;height:20px}
 .rail-btn:hover{background:#ffffff14;color:#fff}
@@ -549,7 +556,9 @@ body.re-mode .re-rail{display:flex}
 :root body.re-mode .filter-tabs.has-glider>button.active{color:#081a02}
 :root body.re-mode.re-blue .filter-tabs.has-glider>button.active{color:#fff}
 .re-trend-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
-.re-trend-item{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:#0c0c0ee6;border:1px solid #1c1c1f;text-decoration:none}
+.re-trend-item{position:relative;overflow:hidden;display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:#0c0c0e;background-size:cover;background-position:center right;border:1px solid #1c1c1f;text-decoration:none}
+.re-trend-item::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,5,6,.96) 42%,rgba(5,5,6,.62) 72%,rgba(5,5,6,.28));z-index:0}
+.re-trend-item .re-rank,.re-trend-item .re-trend-txt{position:relative;z-index:1}
 .re-trend-item:hover{background:#141417}
 .re-rank{font-size:36px;font-weight:900;font-style:italic;color:transparent;-webkit-text-stroke:1.5px #52525b;min-width:36px;text-align:center;line-height:1}
 .re-trend-txt{min-width:0}
@@ -559,7 +568,7 @@ body.re-mode .re-rail{display:flex}
 .re-trend-load{color:#8b8b93;font-size:13px;padding:10px 2px;list-style:none}
 .re-trend-thumb{margin-left:auto;width:46px;height:62px;border-radius:8px;overflow:hidden;position:relative;flex:none;background:#131316}
 .re-trend-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.re-thumb-num{position:absolute;right:4px;bottom:4px;background:#000c;color:#fff;font-size:10px;font-weight:800;border-radius:5px;padding:1px 5px;line-height:1.5}
+.re-thumb-num{position:absolute;right:10px;bottom:8px;z-index:1;background:#000c;color:#fff;font-size:10px;font-weight:800;border-radius:5px;padding:1px 5px;line-height:1.5}
 body.re-mode .media-card{background:transparent;border-color:transparent;box-shadow:none;position:relative}
 body.re-mode .card-art{border-radius:10px;background:#131316;box-shadow:inset 0 0 0 1px #ffffff0d}
 body.re-mode .card-body{padding:10px 2px 0;background:transparent}
