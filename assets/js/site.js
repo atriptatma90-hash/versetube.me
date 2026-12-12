@@ -1593,12 +1593,14 @@ var VT = (function () {
       { t: "lofi jazz music", a: "lofidreams", src: "https://cdn.pixabay.com/audio/2026/02/15/audio_808b227045.mp3" },
       { t: "Lofi girl chill lofi beats - lofi ambient", a: "Lofi_Music_Library", src: "https://cdn.pixabay.com/audio/2026/01/06/audio_2e752c8e21.mp3" }
     ];
-    var idx = 0, vol = 10;
+    var idx = 0, vol = 10, savedPos = 0;
     try {
       var si = parseInt(localStorage.getItem("vt-bgm-track") || "0", 10);
       if (si >= 0 && si < TRACKS.length) idx = si;
       var sv = parseInt(localStorage.getItem("vt-bgm-vol") || "10", 10);
       if (!isNaN(sv)) vol = Math.max(0, Math.min(100, sv));
+      var spv = parseFloat(localStorage.getItem("vt-bgm-pos") || "0");
+      if (!isNaN(spv) && spv > 0) savedPos = spv;
     } catch (e) {}
     var au = document.createElement("audio");
     au.preload = "none";
@@ -1637,10 +1639,26 @@ var VT = (function () {
       btn.setAttribute("aria-label", playing ? "Pause background music" : "Play background music");
       btn.title = TRACKS[idx].t + " \u2014 " + TRACKS[idx].a + (playing ? "" : " (click to play, 10% volume)");
     }
-    function applyTrack(i, autoplay) {
-      idx = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
+    function savePosNow() {
+      try { if (au.src) localStorage.setItem("vt-bgm-pos", String(au.currentTime || 0)); } catch (e) {}
+    }
+    function applyTrack(i, autoplay, resume) {
+      var ni = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
+      if (ni === idx && au.src) {
+        if (autoplay) au.play().then(syncBtn).catch(function () { syncBtn(); });
+        return;
+      }
+      idx = ni;
       au.src = TRACKS[idx].src;
-      try { localStorage.setItem("vt-bgm-track", String(idx)); } catch (e) {}
+      try {
+        localStorage.setItem("vt-bgm-track", String(idx));
+        localStorage.setItem("vt-bgm-pos", "0");
+      } catch (e) {}
+      if (resume && resume > 0) {
+        au.addEventListener("loadedmetadata", function seekOnce() {
+          try { au.currentTime = resume; } catch (e) {}
+        }, { once: true });
+      }
       pop.querySelectorAll(".bgm-track").forEach(function (b, bi) { b.classList.toggle("on", bi === idx); });
       var nowT = pop.querySelector(".bgm-now strong"), nowA = pop.querySelector(".bgm-now span");
       if (nowT) nowT.textContent = TRACKS[idx].t;
@@ -1696,8 +1714,14 @@ var VT = (function () {
     });
     au.addEventListener("ended", function () { applyTrack(idx + 1, true); });
     au.addEventListener("play", syncBtn);
-    au.addEventListener("pause", syncBtn);
-    applyTrack(idx, false);
+    au.addEventListener("pause", function () { savePosNow(); syncBtn(); });
+    var lastSavedSec = -1;
+    au.addEventListener("timeupdate", function () {
+      var sec = Math.floor(au.currentTime || 0);
+      if (sec !== lastSavedSec) { lastSavedSec = sec; savePosNow(); }
+    });
+    window.addEventListener("pagehide", savePosNow);
+    applyTrack(idx, false, savedPos);
     var pref = "off";
     try { pref = localStorage.getItem("vt-bgm") || "off"; } catch (e) {}
     if (pref === "on") au.play().then(syncBtn).catch(function () { syncBtn(); });
