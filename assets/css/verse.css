@@ -803,7 +803,7 @@ html,body{overflow-x:clip}
   .spot-badges{margin-bottom:8px}
 }
 @media(max-width:620px){
-  .topbar{padding:8px 10px;min-height:54px;flex-wrap:nowrap;gap:6px}
+  .topbar{padding:8px 10px;min-height:54px;flex-wrap:nowrap;gap:4px}
   body.search-open .topbar{flex-wrap:wrap}
   .topbar-actions{width:auto}
   .vt-about-btn{display:none}
@@ -819,7 +819,7 @@ html,body{overflow-x:clip}
   .brand-mark{display:none !important}
   .brand .vr-logo-re{font-size:13px;letter-spacing:-2px}
   .brand .vr-logo-tube{font-size:15px;letter-spacing:-1.5px}
-  .topbar-actions{gap:6px}
+  .topbar-actions{gap:4px}
   .topbar-actions .search-box{display:none}
   body.search-open .topbar-actions .search-box{display:block;flex:1 1 100%;order:6;width:100%;margin-top:8px}
   .vt-chat-btn{display:none}
@@ -862,6 +862,32 @@ html,body{overflow-x:clip}
 .bgm-track small{display:block;color:var(--muted);font-size:10.5px;font-weight:500;margin-top:1px}
 .bgm-track.on{background:var(--accent-soft);border-color:var(--border);color:var(--accent)}
 .bgm-track:hover{background:var(--hover)}
+/* ---- anime news (HackerNews-style live list) ---- */
+.news-list{display:flex;flex-direction:column;gap:8px}
+.news-item{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--border);text-decoration:none;animation:newsIn .5s ease both;transition:transform .18s,border-color .18s,background .18s}
+.news-item:hover{transform:translateX(4px);border-color:var(--accent);background:var(--soft)}
+@keyframes newsIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.news-rank{font-family:ui-monospace,Menlo,monospace;font-size:15px;font-weight:800;color:var(--faint);min-width:26px;text-align:right;padding-top:2px}
+.news-main{min-width:0;flex:1}
+.news-title{display:block;color:var(--text);font-size:16px;font-weight:700;line-height:1.35}
+.news-item:hover .news-title{color:var(--accent)}
+.news-fresh{display:inline-block;vertical-align:2px;margin-left:8px;background:var(--accent);color:#081a02;font-size:9px;font-weight:900;letter-spacing:.6px;border-radius:5px;padding:2px 6px;animation:newsPulse 1.6s ease-in-out infinite}
+@keyframes newsPulse{50%{opacity:.5}}
+.news-snippet{display:block;margin-top:4px;color:var(--muted);font-size:13px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.news-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px;font-size:11.5px;color:var(--faint)}
+.news-src{font-weight:800;font-size:10px;letter-spacing:.5px;border-radius:6px;padding:2px 7px;color:#fff;border:1px solid #ffffff17}
+.news-src.src-ann{background:#7f1d1d}
+.news-src.src-ac{background:#4c1d95}
+.news-src.src-mal{background:#1d4ed8}
+.news-cat{border:1px solid var(--border);border-radius:99px;padding:1px 8px}
+.news-arrow{color:var(--faint);font-size:20px;line-height:1;padding-top:2px;transition:transform .18s,color .18s}
+.news-item:hover .news-arrow{color:var(--accent);transform:translateX(3px)}
+.news-live{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.8px;margin-right:8px}
+.news-live i{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:newsPulse 1.6s ease-in-out infinite}
+.news-refresh.spin svg{animation:newsSpin .8s linear infinite}
+@keyframes newsSpin{to{transform:rotate(360deg)}}
+.news-skel{height:76px}
+@media(max-width:620px){.news-item{padding:12px}.news-title{font-size:15px}}
 @media(max-width:620px){.bgm-caret{display:none}.bgm-btn{width:34px;height:34px}.mobile-search-btn{display:none}}
 /* ---- ice accent toggle (Cinejoy blue/green; Re:Anime uses re-green/re-blue) ---- */
 body.ice-green:not(.re-mode){--accent:#a3e635;--accent-soft:#1d2b08;--primary:#16a34a;--primary-hover:#15803d}

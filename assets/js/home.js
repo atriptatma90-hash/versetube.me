@@ -364,6 +364,29 @@
     }).catch(function () { row.innerHTML = ""; });
   }
 
+  /* --- Latest anime news headlines (ANN + Anime Corner + MAL, cached) --- */
+  function renderNews() {
+    var list = document.getElementById("homeNews");
+    if (!list || !VT.fetchNews) return;
+    VT.fetchNews(false).then(function (r) {
+      var items = (r.items || []).slice(0, 5);
+      if (!items.length) { list.innerHTML = ""; return; }
+      var SHORT = { ann: "ANN", ac: "Anime Corner", mal: "MAL" };
+      list.innerHTML = items.map(function (it, i) {
+        var ago = "";
+        if (it.ts) {
+          var d = Math.floor((Date.now() - it.ts) / 1000);
+          ago = d < 3600 ? Math.max(1, Math.floor(d / 60)) + "m ago" : d < 86400 ? Math.floor(d / 3600) + "h ago" : Math.floor(d / 86400) + "d ago";
+        }
+        return '<a class="news-item" href="' + VT.esc(it.link) + '" target="_blank" rel="noopener" style="animation-delay:' + (i * 60) + 'ms">' +
+          '<span class="news-rank">' + (i + 1) + '</span><span class="news-main">' +
+          '<span class="news-title">' + VT.esc(it.title) + "</span>" +
+          '<span class="news-meta"><span class="news-src src-' + VT.esc(it.source) + '">' + VT.esc(SHORT[it.source] || "") + "</span><time>" + VT.esc(ago) + "</time></span></span>" +
+          '<span class="news-arrow">\u203A</span></a>';
+      }).join("");
+    }).catch(function () { list.innerHTML = ""; });
+  }
+
   /* --- 4K wallpapers promo strip (via vt-proxy, 5-min cache) --- */
   function renderWalls() {
     var shelf = document.getElementById("homeWalls");
@@ -433,6 +456,7 @@
     renderTop10();
     renderChars();
     renderArcs();
+    renderNews();
     renderWalls();
     renderVideos();
     window.addEventListener("vt:videos", renderVideos);

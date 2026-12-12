@@ -1376,6 +1376,68 @@ var VT = (function () {
     });
     loadTrend("TRENDING_DESC");
   }
+  /* ---- anime news feeds (RSS via owned vt-proxy, cached, auto-refresh) ---- */
+  var NEWS_FEEDS = [
+    { id: "ann", name: "Anime News Network", short: "ANN", url: "https://www.animenewsnetwork.com/all/rss.xml?category=news" },
+    { id: "ac", name: "Anime Corner", short: "AC", url: "https://animecorner.me/feed/" },
+    { id: "mal", name: "MyAnimeList", short: "MAL", url: "https://myanimelist.net/rss/news.xml" }
+  ];
+  function parseRSS(text, feed) {
+    var out = [];
+    try {
+      var doc = new DOMParser().parseFromString(text, "text/xml");
+      var items = doc.querySelectorAll("item");
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        function tx(sel) {
+          var n = it.getElementsByTagName(sel)[0];
+          return n && n.textContent ? n.textContent.trim() : "";
+        }
+        var title = tx("title"), link = tx("link");
+        if (!title || !link) continue;
+        var desc = tx("description").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+        if (desc.length > 220) desc = desc.slice(0, 220).replace(/\s+\S*$/, "") + "\u2026";
+        var cats = [];
+        var cn = it.getElementsByTagName("category");
+        for (var ci = 0; ci < cn.length && ci < 3; ci++) cats.push(cn[ci].textContent.trim());
+        var ts = Date.parse(tx("pubDate") || tx("dc:date") || tx("date")) || 0;
+        out.push({ title: title, link: link, ts: ts, snippet: desc, cats: cats, source: feed.id, sourceName: feed.name });
+      }
+    } catch (e) {}
+    return out;
+  }
+  function fetchNews(force) {
+    var cache = null;
+    try { cache = JSON.parse(localStorage.getItem("vt:newsCache") || "null"); } catch (e) {}
+    if (!force && cache && cache.items && cache.items.length && Date.now() - cache.t < 15 * 60e3) {
+      return Promise.resolve({ items: cache.items, cached: true, at: cache.t });
+    }
+    var jobs = NEWS_FEEDS.map(function (f) {
+      var url = "https://vt-proxy-xi.vercel.app/api/proxy?url=" + encodeURIComponent(f.url);
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.text();
+      }).then(function (tx) { return parseRSS(tx, f); }).catch(function () { return []; });
+    });
+    return Promise.all(jobs).then(function (lists) {
+      var seen = {}, merged = [];
+      lists.forEach(function (l) {
+        l.forEach(function (it) {
+          var key = it.link || it.title.toLowerCase();
+          if (seen[key]) return;
+          seen[key] = 1;
+          merged.push(it);
+        });
+      });
+      merged.sort(function (a, b) { return b.ts - a.ts; });
+      merged = merged.slice(0, 60);
+      if (merged.length) {
+        try { localStorage.setItem("vt:newsCache", JSON.stringify({ t: Date.now(), items: merged })); } catch (e) {}
+      }
+      return { items: merged, cached: false, at: Date.now() };
+    });
+  }
+
   /* ---- auto-integrate YouTube uploads (RSS via owned vt-proxy, cached) ---- */
   var YT_CHANNEL_ID = "UC4gJt6UJCGfY5EvMSIkJcRw"; /* @TheVerseTube canonical channel ID */
   function fmtViewsYT(n) {
@@ -2165,6 +2227,7 @@ var VT = (function () {
     jikan: jikan, relatedVideos: relatedVideos, miniVideoHTML: miniVideoHTML, bindMiniVideos: bindMiniVideos,
     openDetail: openDetail, initDialog: initDialog, Player: Player, initNav: initNav, setArt: setArt,
     thumbFail: thumbFail, openCharacter: openCharacter, charName: charName, wikiText: wikiText, _detailChars: [],
-    heroesCharacter: heroesCharacter, enrichCharacterFile: enrichCharacterFile, injectCharFile: injectCharFile
+    heroesCharacter: heroesCharacter, enrichCharacterFile: enrichCharacterFile, injectCharFile: injectCharFile,
+    fetchNews: fetchNews, NEWS_FEEDS: NEWS_FEEDS
   };
 })();
