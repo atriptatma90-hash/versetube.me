@@ -171,6 +171,21 @@
       }).then(function () { dlg.close(); toast("Signed in"); }).catch(function (err) { errEl.textContent = errText(err); });
     });
     dlg._setMode = setMode;
+    function insertUndoable(input, text, replaceAll) {
+      input.focus();
+      if (replaceAll) { try { input.setSelectionRange(0, input.value.length); } catch (e) {} }
+      var ok = false;
+      try { ok = document.execCommand("insertText", false, text); } catch (e) {}
+      if (!ok) {
+        var start = (typeof input.selectionStart === "number") ? input.selectionStart : input.value.length;
+        var end = (typeof input.selectionEnd === "number") ? input.selectionEnd : input.value.length;
+        input.value = input.value.slice(0, start) + text + input.value.slice(end);
+        var pos = start + text.length;
+        try { input.setSelectionRange(pos, pos); } catch (e) {}
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      return ok;
+    }
     function bindPaste(input) {
       if (!input) return;
       input.addEventListener("paste", function (e) {
@@ -178,12 +193,7 @@
         var text = cd ? cd.getData("text") : "";
         if (!text) return;
         e.preventDefault();
-        var start = (typeof input.selectionStart === "number") ? input.selectionStart : input.value.length;
-        var end = (typeof input.selectionEnd === "number") ? input.selectionEnd : input.value.length;
-        input.value = input.value.slice(0, start) + text + input.value.slice(end);
-        var pos = start + text.length;
-        try { input.setSelectionRange(pos, pos); } catch (err) {}
-        input.dispatchEvent(new Event("input", { bubbles: true }));
+        insertUndoable(input, text, false);
       });
     }
     bindPaste(dlg.querySelector("#authEmail"));
@@ -199,9 +209,7 @@
             text = (text || "").trim();
             if (!text) return;
             if (input.type === "email") text = text.split(/\s+/)[0];
-            input.value = text;
-            try { input.setSelectionRange(text.length, text.length); } catch (e) {}
-            input.dispatchEvent(new Event("input", { bubbles: true }));
+            insertUndoable(input, text, true);
           }).catch(function () { toast("Clipboard was blocked by the browser."); });
         }
       });
