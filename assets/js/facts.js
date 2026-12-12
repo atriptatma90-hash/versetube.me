@@ -1,13 +1,13 @@
 /* Sidebar "did you know" rotation. */
 var VT_FACTS = [
-  "Naruto's favorite ramen — miso chashu pork — is a real dish from Ichiraku's real-life inspiration in Fukuoka.",
-  "One Piece has sold over 500 million manga volumes — the best-selling manga in history.",
-  "Kakashi's face was hidden for 600+ chapters before finally being revealed in the manga.",
-  "Gear 5's cartoon physics were inspired by classic Tex Avery and Tom & Jerry shorts.",
-  "Itachi was 13 when he carried out the Uchiha clan massacre — 13.",
-  "Zoro's 'nothing happened' scene is consistently voted the greatest One Piece moment.",
-  "Tobirama Senju created the Shadow Clone, the Flying Raijin AND the Edo Tensei.",
-  "Rocks D. Xebec's full story at God Valley is still one of One Piece's biggest mysteries."
+  "Naruto's favorite ramen is miso chashu pork.",
+  "One Piece manga sales passed 500 million copies.",
+  "Kakashi's face stayed hidden for 600 chapters.",
+  "Gear 5 moves like classic Tex Avery cartoons.",
+  "Itachi was 13 during the Uchiha massacre.",
+  "Fans vote Zoro's \"nothing happened\" scene the best.",
+  "Tobirama invented Shadow Clone and Edo Tensei.",
+  "Xebec's full story at God Valley stays hidden."
 ];
 (function () {
   "use strict";

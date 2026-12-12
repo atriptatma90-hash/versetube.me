@@ -392,7 +392,7 @@
         list.querySelectorAll(".news-item[data-link]").forEach(function (a) {
           if (a.getAttribute("data-link") !== it.link) return;
           var w = a.querySelector(".news-thumbwrap");
-          if (w) w.innerHTML = '<img class="news-thumb" src="' + VT.esc(it.img) + '" alt="" loading="lazy" onerror="this.remove()">';
+          if (w) w.innerHTML = '<span class="news-thumb-ph"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h13v14H4z"/><path d="M17 8h3v11a1 1 0 0 1-1 1H5"/><path d="M7 9h7M7 13h7M7 17h4"/></svg></span><img class="news-thumb" src="' + VT.esc(it.img) + '" alt="" loading="lazy" onerror="this.remove()">';
         });
       }).catch(function () {});
     }).catch(function () { list.innerHTML = ""; });
@@ -408,7 +408,7 @@
       var thumb = VAULT + "/thumbs/640/" + encodeURIComponent(f.name) + ".webp";
       var nm = f.name.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ");
       return '<a class="wall-strip-card" href="/wallpapers" style="text-decoration:none;color:inherit" aria-label="4K wallpaper: ' + VT.esc(nm) + '">' +
-        '<span class="thumb" style="display:block"><img src="' + VT.esc(thumb) + '" alt="4K anime wallpaper — ' + VT.esc(nm) + '" loading="lazy"></span></a>';
+        '<span class="thumb" style="display:block"><img src="' + VT.esc(thumb) + '" alt="4K anime wallpaper: ' + VT.esc(nm) + '" loading="lazy"></span></a>';
     }
     VT.fetchJSON(PROXY, { cacheKey: "walls", ttl: 5 * 60e3 }).then(function (r) {
       var files = ((r.data || {}).files || []).filter(function (f) { return (f.section || "main") === "main"; }).slice(0, 24);
@@ -430,7 +430,7 @@
         im.src = VAULT + "/thumbs/640/" + encodeURIComponent(f.name) + ".webp";
       });
       setTimeout(finish, 4000);
-    }).catch(function () { shelf.innerHTML = '<p>Wallpaper gallery offline right now — <a href="/wallpapers">open the full gallery</a>.</p>'; });
+    }).catch(function () { shelf.innerHTML = '<p>Wallpaper gallery offline right now. <a href="/wallpapers">open the full gallery</a>.</p>'; });
   }
 
   /* --- Videos (secondary, last) --- */

@@ -49,7 +49,7 @@
       var img = rs[0].img || (rs[1] && rs[1].img), sum = rs[1];
       var pageUrl = (sum && sum.pageUrl) || rs[0].pageUrl ||
         ("https://" + a.wiki + ".fandom.com/wiki/" + encodeURIComponent(a.page.replace(/ /g, "_")));
-      if (!sum.text) VT.toast("Story text is offline — open the full wiki article instead.");
+      if (!sum.text) VT.toast("Story text is offline. Open the full wiki article instead.");
       var rel = VT.relatedVideos([a.title].concat(a.keys || []), 5, [a.series]);
       var beatsHTML = (a.beats && a.beats.length)
         ? "<h4>Key moments</h4><ul>" + a.beats.map(function (b) { return "<li>" + VT.esc(b) + "</li>"; }).join("") + "</ul>"

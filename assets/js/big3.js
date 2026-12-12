@@ -18,15 +18,15 @@
 
   function esc(s) { return (typeof VT !== "undefined" && VT.esc) ? VT.esc(s) : String(s == null ? "" : s); }
   function fmtPop(n) {
-    if (!n) return "—";
+    if (!n) return "-";
     if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
     if (n >= 1000) return Math.round(n / 1000) + "K";
     return String(n);
   }
   function fmtMetric(d, m) {
-    if (m === "score") return d.score ? (d.score / 10).toFixed(1) : "—";
+    if (m === "score") return d.score ? (d.score / 10).toFixed(1) : "-";
     if (m === "pop") return fmtPop(d.pop);
-    return d.eps ? d.eps.toLocaleString() : "—";
+    return d.eps ? d.eps.toLocaleString() : "-";
   }
   function fmtMetricVal(v, m) {
     if (m === "score") return (v / 10).toFixed(1);
@@ -67,7 +67,7 @@
       '<h3 class="b3-name sr">' + esc(s.label) + "</h3>" +
       '<div class="b3-big" style="color:' + s.color + '" data-count="' + metricVal(d, metric) + '" data-fmt="' + metric + '">0</div>' +
       '<div class="b3-big-label">' + esc(metricLabel(metric)) + "</div>" +
-      '<div class="b3-sub">Score ' + (d.score ? (d.score / 10).toFixed(1) : "—") + " · " + fmtPop(d.pop) + " pop · " + (d.eps ? d.eps.toLocaleString() : "—") + " eps</div>" +
+      '<div class="b3-sub">Score ' + (d.score ? (d.score / 10).toFixed(1) : "-") + " · " + fmtPop(d.pop) + " pop · " + (d.eps ? d.eps.toLocaleString() : "-") + " eps</div>" +
       '<div class="b3-sub2">' + esc(d.studio || s.finish.split(" · ")[0]) + " · " + esc(d.year || "") + "</div>" +
       "</article>" +
       '<div class="b3-step" style="--d:' + (delay + 160) + 'ms"><span>' + rank + "</span></div>" +
@@ -142,7 +142,7 @@
         '<span class="b3-row-rank rank-' + (i + 1) + '">' + (i + 1) + "</span>" +
         (thumb ? '<img class="b3-thumb" src="' + esc(thumb) + '" alt="" loading="lazy" onerror="this.remove()">' : "") +
         '<span class="b3-row-main"><strong style="color:' + sr.color + '">' + esc(sr.label) + "</strong>" +
-        "<small>" + fmtMetric(d, metric) + " " + esc(metricLabel(metric)) + " · " + (d.eps ? d.eps.toLocaleString() : "—") + " eps</small></span>" +
+        "<small>" + fmtMetric(d, metric) + " " + esc(metricLabel(metric)) + " · " + (d.eps ? d.eps.toLocaleString() : "-") + " eps</small></span>" +
         '<span class="b3-row-arrow">›</span></div>';
     }).join("");
   }

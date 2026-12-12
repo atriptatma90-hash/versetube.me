@@ -1,4 +1,4 @@
-/* VerseTube — Wallpapers tab (4KWallVerse collection via vt-proxy) */
+/* VerseTube: Wallpapers tab (4KWallVerse collection via vt-proxy) */
 document.addEventListener('DOMContentLoaded', function () {
   var VAULT = 'https://coc-image-vault.vercel.app';
   var PROXY = 'https://vt-proxy-xi.vercel.app/api/proxy?url=' + encodeURIComponent(VAULT + '/api/list');

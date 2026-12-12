@@ -2,7 +2,7 @@
    auto-refreshing every 5 minutes while the page is open. */
 (function () {
   "use strict";
-  var source = "all", query = "", items = [], countdown = 300, searchTimer = null;
+  var source = "all", query = "", items = [], countdown = 300, searchTimer = null, lastLoadAt = 0;
   var SHORT = { ann: "ANN", ac: "Anime Corner", mal: "MAL" };
 
   function fmtAgo(ts) {
@@ -23,9 +23,10 @@
   }
   var THUMB_PH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h13v14H4z"/><path d="M17 8h3v11a1 1 0 0 1-1 1H5"/><path d="M7 9h7M7 13h7M7 17h4"/></svg>';
   function thumbHTML(it) {
+    var ph = '<span class="news-thumb-ph">' + THUMB_PH + "</span>";
     return it.img
-      ? '<img class="news-thumb" src="' + VT.esc(it.img) + '" alt="" loading="lazy" onerror="this.closest(\'.news-thumbwrap\').classList.add(\'noimg\');this.remove()">'
-      : '<span class="news-thumb-ph">' + THUMB_PH + "</span>";
+      ? ph + '<img class="news-thumb" src="' + VT.esc(it.img) + '" alt="" loading="lazy" onerror="this.remove()">'
+      : ph;
   }
   function patchThumb(it) {
     if (!it.img) return;
@@ -73,6 +74,7 @@
     var btn = document.getElementById("newsRefresh");
     if (btn) btn.classList.add("spin");
     countdown = 300;
+    lastLoadAt = Date.now();
     VT.fetchNews(force).then(function (r) {
       items = r.items || [];
       render();
@@ -106,6 +108,9 @@
       if (e.key === "Enter" && top.value.trim()) location.href = "/characters?q=" + encodeURIComponent(top.value.trim());
     });
     load(false);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && lastLoadAt && Date.now() - lastLoadAt > 4 * 60e3) load(true);
+    });
     setInterval(function () {
       if (!document.hidden) {
         countdown--;

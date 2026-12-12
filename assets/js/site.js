@@ -108,9 +108,9 @@ var VT = (function () {
   function wikitextSummary(wikitext, maxChars) {
     var t = String(wikitext || "");
     t = t.replace(/<!--[\s\S]*?-->/g, "");
-    // {{Nihongo|English|kanji|romaji}} holds the readable title — keep it.
+    // {{Nihongo|English|kanji|romaji}} holds the readable title: keep it.
     t = t.replace(/\{\{[Nn]ihongo\|([^}|{\n]+)[^}]*\}\}/g, "$1");
-    // File/Image/Category links carry no article text — drop them whole.
+    // File/Image/Category links carry no article text: drop them whole.
     t = t.replace(/\[\[(File|Image|Category|Special|Help|Template):[^\]]*\]\]/gi, " ");
     // Strip remaining templates iteratively (infoboxes nest).
     var prev;
@@ -151,7 +151,7 @@ var VT = (function () {
   /* ---------- AniList (primary anime/character API, no key, CORS open) ---------- */
   function anilist(query, variables, cacheKey) {
     // AniList's gateway returns 404 on explicit JSON nulls in variables
-    // (e.g. {s:"Naruto", id:null}) — omitted nullable vars are fine, so strip them
+    // (e.g. {s:"Naruto", id:null}): omitted nullable vars are fine, so strip them
     var vars = {};
     Object.keys(variables || {}).forEach(function (k) {
       if (variables[k] !== null && variables[k] !== undefined) vars[k] = variables[k];
@@ -290,7 +290,7 @@ var VT = (function () {
     im.src = url;
   }
 
-  /* Thumbnail fallback: dead/removed YouTube IDs 404 on ytimg — swap to
+  /* Thumbnail fallback: dead/removed YouTube IDs 404 on ytimg: swap to
      the site logo so cards never show a broken image. */
   function thumbFail(el) {
     if (!el || el.getAttribute("data-fallback") === "1") return;
@@ -562,7 +562,7 @@ var VT = (function () {
         ? '<h4>About</h4><div class="wiki-text">' + esc(hw.lead).replace(/\n/g, "<br>") + "</div>"
         : "") +
       '<p class="src-note" style="margin-top:14px">File data from <a href="' + esc(hw.pageUrl) +
-      '" target="_blank" rel="noopener">' + wikiName + "</a> (CC-BY-SA) — trimmed. Full file on the wiki.</p>";
+      '" target="_blank" rel="noopener">' + wikiName + "</a> (CC-BY-SA). Trimmed. Full file on the wiki.</p>";
   }
   function injectCharFile(opts) {
     var tabBar = document.getElementById("detailTabs");
@@ -661,7 +661,7 @@ var VT = (function () {
     });
   }
 
-  /* Shared character dialog for LIVE (AniList) characters — used by the
+  /* Shared character dialog for LIVE (AniList) characters: used by the
      anime detail's Characters tab and the characters page search results. */
   function openCharacter(c) {
     if (!c) return;
@@ -674,12 +674,12 @@ var VT = (function () {
       eyebrow: (series ? series.toUpperCase() + " · CHARACTER" : "CHARACTER"),
       title: name, sub: series, img: c.image && (c.image.large || c.image.medium),
       facts: [
-        ["Series", series || "—"],
+        ["Series", series || "-"],
         ["Source", "AniList"],
         ["Videos", rel.length + " on VerseTube"]
       ],
       tabs: [
-        { id: "ov", label: "Overview", html: '<div class="wiki-text">' + (desc ? esc(desc).replace(/\n/g, "<br>") : "No bio yet — open the AniList page for details.") + "</div>" },
+        { id: "ov", label: "Overview", html: '<div class="wiki-text">' + (desc ? esc(desc).replace(/\n/g, "<br>") : "No bio yet. Open the AniList page for details.") + "</div>" },
         { id: "vd", label: "Videos (" + rel.length + ")", html: rel.length ? rel.map(miniVideoHTML).join("") : "<p>No VerseTube video on this character yet.</p>" }
       ],
       sourceUrl: c.siteUrl, sourceLabel: "Open on AniList", cached: false
@@ -830,7 +830,14 @@ var VT = (function () {
       burger.className = "vt-burger";
       burger.setAttribute("aria-label", "Open menu");
       burger.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16" style="stroke:var(--accent)"/><path d="M4 12h16" stroke="#ffffff"/><path d="M4 17h11" stroke="#8b8b93"/></svg>';
-      burger.addEventListener("click", function () { document.body.classList.toggle("side-open"); });
+      burger.addEventListener("click", function () {
+        if (window.innerWidth >= 1024) {
+          var rail = document.body.classList.toggle("side-rail");
+          try { localStorage.setItem("vt-side", rail ? "rail" : "open"); } catch (e) {}
+        } else {
+          document.body.classList.toggle("side-open");
+        }
+      });
       topbar.insertBefore(burger, topbar.firstChild);
     }
     var brand = sidebar.querySelector(".brand");
@@ -1393,9 +1400,9 @@ var VT = (function () {
           var n = it.getElementsByTagName(sel)[0];
           return n && n.textContent ? n.textContent.trim() : "";
         }
-        var title = tx("title"), link = tx("link");
+        var title = decodeXMLEntities(tx("title")), link = tx("link");
         if (!title || !link) continue;
-        var desc = tx("description").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+        var desc = decodeXMLEntities(tx("description").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim());
         if (desc.length > 220) desc = desc.slice(0, 220).replace(/\s+\S*$/, "") + "\u2026";
         var cats = [];
         var cn = it.getElementsByTagName("category");
@@ -1456,7 +1463,8 @@ var VT = (function () {
     (items || []).forEach(function (it) {
       if (it.img) return;
       if (cache[it.link]) { it.img = cache[it.link]; if (onOne) onOne(it); return; }
-      if (Object.prototype.hasOwnProperty.call(cache, it.link)) return; /* tried before, no image */
+      /* tried before, no image: retry only while the story is fresh */
+      if (Object.prototype.hasOwnProperty.call(cache, it.link) && !(it.ts && Date.now() - it.ts < 6 * 3600e3)) return;
       queue.push(it);
     });
     if (!queue.length) return Promise.resolve(items);
@@ -1819,6 +1827,50 @@ var VT = (function () {
       };
     } catch (e) {}
   }
+  /* ---- feedback dialog (opens a prefilled GitHub issue; no backend) ---- */
+  function initFeedback() {
+    if (document.getElementById("vtFeedbackDlg")) return;
+    var dlg = document.createElement("dialog");
+    dlg.id = "vtFeedbackDlg";
+    dlg.className = "vt-feedback-dlg";
+    dlg.innerHTML =
+      '<form method="dialog" id="vtFeedbackForm">' +
+      "<h2>Send feedback</h2>" +
+      '<label class="fb-label">Name (optional)<input class="fb-input" id="fbName" type="text" maxlength="60" autocomplete="name"></label>' +
+      '<label class="fb-label">Message<textarea class="fb-input" id="fbMsg" rows="5" required maxlength="2000" placeholder="What happened, and on which page?"></textarea></label>' +
+      '<div class="fb-actions"><button type="button" class="button" id="fbCancel">Cancel</button>' +
+      '<button type="submit" class="button primary">Send</button></div>' +
+      "</form>";
+    document.body.appendChild(dlg);
+    function openFb() {
+      document.body.classList.remove("side-open");
+      if (typeof dlg.showModal === "function") { try { dlg.showModal(); } catch (e) { dlg.setAttribute("open", ""); } }
+      else dlg.setAttribute("open", "");
+      var t = dlg.querySelector("#fbMsg");
+      if (t) setTimeout(function () { t.focus(); }, 60);
+    }
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest('[data-action="feedback"]') : null;
+      if (b) { e.preventDefault(); openFb(); }
+    });
+    dlg.querySelector("#fbCancel").addEventListener("click", function () { dlg.close(); });
+    dlg.addEventListener("click", function (e) {
+      var r = dlg.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+    });
+    dlg.querySelector("#vtFeedbackForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = (dlg.querySelector("#fbMsg").value || "").trim();
+      var nm = (dlg.querySelector("#fbName").value || "").trim();
+      if (!msg) return;
+      var bodyText = msg + "\n\nPage: " + location.pathname;
+      if (nm) bodyText += "\nName: " + nm;
+      window.open("https://github.com/atriptatma90-hash/versetube.me/issues/new?title=" + encodeURIComponent("Feedback") + "&body=" + encodeURIComponent(bodyText), "_blank", "noopener");
+      dlg.close();
+      toast("Thanks. GitHub opened to finish posting");
+    });
+  }
+
   /* ---- live chat panel (ambient global chat, Re:Anime-style) ---- */
   function initChat() {
     if (document.querySelector(".re-chat-panel")) return;
@@ -1857,16 +1909,26 @@ var VT = (function () {
     ticker.type = "button";
     ticker.className = "chat-ticker";
     ticker.setAttribute("aria-label", "Open live chat");
-    ticker.innerHTML = '<span class="chat-ticker-dot"></span><span class="chat-ticker-name">GLOBAL</span><span class="chat-ticker-text">live chat</span><span class="chat-ticker-count">1,284 here</span>';
+    ticker.innerHTML = '<span class="chat-ticker-dot"></span><span class="chat-ticker-name">GLOBAL</span><span class="chat-ticker-text">live chat</span><span class="chat-ticker-count">1,284</span>';
+    var chatPopTimer = null, lastChatPop = 0;
+    function showChatTicker(force) {
+      var now = Date.now();
+      if (!force && now - lastChatPop < 7000) return;
+      lastChatPop = now;
+      ticker.classList.add("show");
+      clearTimeout(chatPopTimer);
+      chatPopTimer = setTimeout(function () { ticker.classList.remove("show"); }, 4000);
+    }
     document.body.appendChild(ticker);
     var tickName = ticker.querySelector(".chat-ticker-name");
     var tickText = ticker.querySelector(".chat-ticker-text");
     var tickCount = ticker.querySelector(".chat-ticker-count");
-    function updateTicker(m) {
+    function updateTicker(m, force) {
       if (!tickName || !m) return;
       tickName.textContent = m.n;
       tickName.style.color = m.gold ? "#facc15" : (m.c || "#e8e8ef");
       tickText.textContent = String(m.t || "").replace(/\[spoiler\]|\[\/spoiler\]/g, "");
+      showChatTicker(force);
     }
     ticker.addEventListener("click", function () { panel.classList.add("open"); setTimeout(function () { input.focus(); }, 250); });
     var msgs = panel.querySelector("#chatMsgs");
@@ -2083,10 +2145,10 @@ var VT = (function () {
     setInterval(function () {
       online = Math.max(900, Math.min(2400, online + Math.floor(Math.random() * 25) - 12));
       countEl.textContent = online.toLocaleString() + " here";
-      if (tickCount) tickCount.textContent = online.toLocaleString() + " here";
+      if (tickCount) tickCount.textContent = online.toLocaleString();
     }, 5000);
     countEl.textContent = online.toLocaleString() + " here";
-    /* music bar — wired to the real BGM audio element (same player as the topbar note) */
+    /* music bar: wired to the real BGM audio element (same player as the topbar note) */
     var titleEl = panel.querySelector("#chatTrackTitle");
     var artistEl = panel.querySelector("#chatTrackArtist");
     var timeEl2 = panel.querySelector("#chatTrackTime");
@@ -2177,7 +2239,7 @@ var VT = (function () {
         toast("Posting as " + name);
       }
       var mine = { n: name, c: "#a3e635", seed: name, t: v, mins: 0 };
-      updateTicker(mine);
+      updateTicker(mine, true);
       msgs.appendChild(msgEl(mine));
       scrollChat();
       input.value = "";
@@ -2188,6 +2250,69 @@ var VT = (function () {
       } catch (err) {}
     });
     if (/[?&]chat=1/.test(location.search)) panel.classList.add("open");
+  }
+  /* ---- news ticker popup (rotating headlines, 4s each, fades out) ---- */
+  function initNewsTicker() {
+    if (document.getElementById("newsTicker")) return;
+    if (/\/news(\.html)?($|[?#])/.test(location.pathname)) return;
+    try { if (sessionStorage.getItem("vt-news-tick-off")) return; } catch (e) {}
+    var SHORT = { ann: "ANN", ac: "Anime Corner", mal: "MAL" };
+    var el = document.createElement("button");
+    el.type = "button";
+    el.className = "news-ticker";
+    el.id = "newsTicker";
+    el.setAttribute("aria-label", "Open anime news");
+    el.innerHTML = '<span class="news-tick-ava"></span><span class="news-tick-name"></span><span class="news-tick-text"></span><span class="news-tick-time"></span><span class="news-tick-close" role="button" aria-label="Dismiss news popup">\u00d7</span>';
+    document.body.appendChild(el);
+    var items = [], idx = 0, hideTimer = null, nextTimer = null, off = false;
+    function ago(ts) {
+      if (!ts) return "";
+      var d = Math.floor((Date.now() - ts) / 1000);
+      if (d < 60) return "now";
+      if (d < 3600) return Math.floor(d / 60) + "m";
+      if (d < 86400) return Math.floor(d / 3600) + "h";
+      return Math.floor(d / 86400) + "d";
+    }
+    function showNext() {
+      if (off || document.hidden || !items.length) return;
+      var it = items[idx % items.length];
+      idx++;
+      var ava = el.querySelector(".news-tick-ava");
+      ava.textContent = (SHORT[it.source] || "N").charAt(0);
+      ava.className = "news-tick-ava src-" + it.source;
+      el.setAttribute("data-src", it.source || "");
+      el.querySelector(".news-tick-name").textContent = SHORT[it.source] || it.sourceName || "";
+      el.querySelector(".news-tick-text").textContent = it.title || "";
+      el.querySelector(".news-tick-time").textContent = ago(it.ts);
+      el.classList.remove("swap");
+      void el.offsetWidth;
+      el.classList.add("show", "swap");
+      clearTimeout(hideTimer);
+      clearTimeout(nextTimer);
+      hideTimer = setTimeout(function () {
+        el.classList.remove("show");
+        nextTimer = setTimeout(showNext, 7000);
+      }, 4000);
+    }
+    el.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest(".news-tick-close")) {
+        off = true;
+        try { sessionStorage.setItem("vt-news-tick-off", "1"); } catch (err) {}
+        el.classList.remove("show");
+        return;
+      }
+      location.href = "/news";
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && !off && items.length && !el.classList.contains("show")) {
+        clearTimeout(nextTimer);
+        nextTimer = setTimeout(showNext, 1500);
+      }
+    });
+    fetchNews(false).then(function (r) {
+      items = (r.items || []).slice(0, 12);
+      if (items.length) setTimeout(showNext, 2500);
+    }).catch(function () {});
   }
   function initFooter() {
     if (document.querySelector(".vt-footer")) return;
@@ -2264,33 +2389,42 @@ var VT = (function () {
     if (winterStarted || !document.body) return;
     winterStarted = true;
     ensureLoadBar();
-    var lights = document.createElement("div");
-    lights.className = "vt-lights";
-    lights.setAttribute("aria-hidden", "true");
-    document.body.appendChild(lights);
+    var snowOn = true;
+    try { snowOn = localStorage.getItem("vt-snow") !== "off"; } catch (e) {}
+    if (!snowOn) document.body.classList.add("no-winter");
+    if (snowOn) {
+      var lights = document.createElement("div");
+      lights.className = "vt-lights";
+      lights.setAttribute("aria-hidden", "true");
+      document.body.appendChild(lights);
+    }
     initChrome();
     initBGM();
-    positionWinterChrome();
-    buildLights();
-    /* garland parent is set by positionWinterChrome (pill on desktop,
-       topbar on mobile) with CSS inset ends — always attached. */
-    initSnowfall();
-    initSanta();
-    document.querySelectorAll(".navigation").forEach(function (nav) {
-      if (nav.querySelector(".vt-snowcap")) return;
-      var cap = document.createElement("span");
-      cap.className = "vt-snowcap";
-      cap.setAttribute("aria-hidden", "true");
-      cap.innerHTML = snowCapSVG(false);
-      nav.appendChild(cap);
-    });
+    if (snowOn) {
+      positionWinterChrome();
+      buildLights();
+      /* garland parent is set by positionWinterChrome (pill on desktop,
+         topbar on mobile) with CSS inset ends — always attached. */
+      initSnowfall();
+      initSanta();
+      document.querySelectorAll(".navigation").forEach(function (nav) {
+        if (nav.querySelector(".vt-snowcap")) return;
+        var cap = document.createElement("span");
+        cap.className = "vt-snowcap";
+        cap.setAttribute("aria-hidden", "true");
+        cap.innerHTML = snowCapSVG(false);
+        nav.appendChild(cap);
+      });
+    }
     initDetailSwipe();
     initDragScroll();
     initImgFade();
     initShelfButtons();
     initScrollTop();
     autoVideos();
+    initFeedback();
     initChat();
+    initNewsTicker();
     initFooter();
     var layoutParam = /[?&]layout=(re-blue|re-green|re|std)/.exec(location.search);
     var storedLayout = "std";
@@ -2365,6 +2499,7 @@ var VT = (function () {
     openDetail: openDetail, initDialog: initDialog, Player: Player, initNav: initNav, setArt: setArt,
     thumbFail: thumbFail, openCharacter: openCharacter, charName: charName, wikiText: wikiText, _detailChars: [],
     heroesCharacter: heroesCharacter, enrichCharacterFile: enrichCharacterFile, injectCharFile: injectCharFile,
-    fetchNews: fetchNews, NEWS_FEEDS: NEWS_FEEDS, enrichNewsImages: enrichNewsImages
+    fetchNews: fetchNews, NEWS_FEEDS: NEWS_FEEDS, enrichNewsImages: enrichNewsImages,
+    setLayoutMode: setLayoutMode
   };
 })();

@@ -55,7 +55,7 @@
     var grid = document.getElementById("animeGrid");
     if (!grid) return;
     if (mode === "featured") {
-      // curated picks — hydrate each from live AniList so covers/scores load;
+      // curated picks: hydrate each from live AniList so covers/scores load;
       // one retry covers transient API blips, plain curated cards if still down
       var curated = VT_DATA.ANIME || [];
       showSkeleton(grid);
@@ -82,7 +82,7 @@
     else if (mode === "popular") req = VT.anilistBrowse({ sort: ["POPULARITY_DESC"] });
     else {
       if (!searchQ) {
-        grid.innerHTML = '<div class="empty-state"><div class="big">🔎</div><p>Type a title above — search the whole anime catalog live.</p></div>';
+        grid.innerHTML = '<div class="empty-state"><div class="big">🔎</div><p>Type a title above. Search the whole anime catalog live.</p></div>';
         document.getElementById("animeCount").textContent = "search";
         return;
       }
@@ -90,7 +90,7 @@
     }
     req.then(function (r) { renderCards(grid, r.list); })
       .catch(function () {
-        VT.toast("AniList is offline right now — try again shortly.");
+        VT.toast("AniList is offline right now. Try again shortly.");
         if (mode !== "featured") grid.innerHTML = '<div class="empty-state"><div class="big">📴</div><p>Catalog offline. The featured shelf still works.</p></div>';
       });
   }
@@ -129,9 +129,9 @@
   }
   function ratingsHTML(m, mal) {
     var q = encodeURIComponent(titleOf(m));
-    var ani = m.averageScore ? (m.averageScore / 10).toFixed(2) : "—";
+    var ani = m.averageScore ? (m.averageScore / 10).toFixed(2) : "-";
     var mean = m.meanScore ? (m.meanScore / 10).toFixed(2) : "";
-    var malTxt = !m.idMal ? "—"
+    var malTxt = !m.idMal ? "-"
       : (mal === null ? "Loading…"
         : (mal && mal.score ? mal.score + " / 10 (" + (mal.scored_by || 0) + " votes)" : "Unavailable"));
     var imdb = extLink(m, /imdb/i, "https://www.imdb.com/find/?q=" + q);
@@ -146,7 +146,7 @@
     return '<div class="rate-rows">' +
       '<div class="rate-row"><span>AniList</span><strong>\u2605 ' + VT.esc(ani) + (mean ? ' <small>(mean ' + VT.esc(mean) + ")</small>" : "") + "</strong></div>" +
       '<div class="rate-row"><span>MyAnimeList</span><strong>' + VT.esc(malTxt) + "</strong></div>" +
-      '<div class="rate-row"><span>Popularity</span><strong>' + (m.popularity ? Number(m.popularity).toLocaleString() : "—") + "</strong></div>" +
+      '<div class="rate-row"><span>Popularity</span><strong>' + (m.popularity ? Number(m.popularity).toLocaleString() : "-") + "</strong></div>" +
       "</div>" +
       '<div class="rate-chips">' +
       '<a class="rate-chip" href="' + VT.esc(imdb) + '" target="_blank" rel="noopener">IMDb \u2197</a>' +
@@ -161,14 +161,14 @@
   /* ---------- detail dialog ---------- */
   function buildTabs(m, rel) {
     var tabs = [
-      { id: "ov", label: "Overview", html: '<div class="wiki-text">' + VT.esc(plain(m.description) || "No synopsis yet — open the AniList page for details.").replace(/\n/g, "<br>") + "</div>" },
+      { id: "ov", label: "Overview", html: '<div class="wiki-text">' + VT.esc(plain(m.description) || "No synopsis yet. Open the AniList page for details.").replace(/\n/g, "<br>") + "</div>" },
       { id: "ch", label: "Characters", html: '<div class="skel" style="height:140px"></div>' }
     ];
     if (m.trailer && (m.trailer.site || "").toUpperCase() === "YOUTUBE" && m.trailer.id) {
       tabs.push({ id: "tr", label: "Trailer", html: '<div class="trailer-facade" data-yt="' + VT.esc(m.trailer.id) + '" role="button" tabindex="0" aria-label="Play trailer"><img src="https://i.ytimg.com/vi/' + VT.esc(m.trailer.id) + '/hqdefault.jpg" alt="Trailer thumbnail" loading="lazy" onerror="VT.thumbFail(this)"><span class="trailer-play">\u25B6</span><span class="trailer-cap">Watch trailer on YouTube</span></div>' });
     }
     tabs.push({ id: "rt", label: "Ratings", html: ratingsHTML(m, null) });
-    tabs.push({ id: "vd", label: "Videos (" + rel.length + ")", html: rel.length ? rel.map(VT.miniVideoHTML).join("") : "<p>No VerseTube video on this yet — request one in the comments.</p>" });
+    tabs.push({ id: "vd", label: "Videos (" + rel.length + ")", html: rel.length ? rel.map(VT.miniVideoHTML).join("") : "<p>No VerseTube video on this yet. Request one in the comments.</p>" });
     return tabs;
   }
 
@@ -177,11 +177,11 @@
     var rel = VT.relatedVideos([title].concat((m.title && m.title.romaji ? [m.title.romaji] : []) || []), 4);
     var cached = arguments[1] === true;
     var factsList = [
-      ["Score", m.averageScore ? (m.averageScore / 10).toFixed(2) + " / 10" : "—"],
-      ["Episodes", m.episodes || "—"],
-      ["Status", String(m.status || "—").replace(/_/g, " ")],
-      ["Format", m.format || "—"],
-      ["Genres", (m.genres || []).slice(0, 4).join(", ") || "—"]
+      ["Score", m.averageScore ? (m.averageScore / 10).toFixed(2) + " / 10" : "-"],
+      ["Episodes", m.episodes || "-"],
+      ["Status", String(m.status || "-").replace(/_/g, " ")],
+      ["Format", m.format || "-"],
+      ["Genres", (m.genres || []).slice(0, 4).join(", ") || "-"]
     ];
     var wsites0 = watchSites(m);
     if (wsites0.length) factsList.push(["Watch", wsites0.map(function (w) { return w.site; }).join(", ")]);
@@ -206,7 +206,7 @@
           (media ? " · " + VT.esc(media.title.romaji || "") : "") + "</span></span></div>";
       }).join(""));
     }).catch(function () {
-      setTabHTML("ch", "<p>Character list offline right now — open the AniList page instead.</p>");
+      setTabHTML("ch", "<p>Character list offline right now. Open the AniList page instead.</p>");
     });
     if (m.idMal) {
       VT.jikan("/anime/" + m.idMal, "mal:" + m.idMal).then(function (r) {
@@ -217,7 +217,7 @@
 
   function setTabHTML(id, html) {
     // only replace if that tab is currently visible OR stash for later click:
-    // simplest — replace the matching button's stored html by re-opening is overkill;
+    // simplest: replace the matching button's stored html by re-opening is overkill;
     // tabs render into #detailBody on click, so store html in the tab element.
     var tabBar = document.getElementById("detailTabs");
     var buttons = tabBar ? tabBar.querySelectorAll("button") : [];
@@ -286,7 +286,7 @@
       if (r.anime) openMedia(r.anime, r.cached);
       else throw new Error("nf");
     }).catch(function () {
-      VT.toast("Anime API offline — showing saved snapshot.");
+      VT.toast("Anime API offline. Showing saved snapshot.");
       VT.openDetail({
         eyebrow: "ANIME", title: a.title, sub: a.blurb, img: null,
         facts: [["MyAnimeList", "MAL #" + a.mal], ["Source", "Saved snapshot"]],

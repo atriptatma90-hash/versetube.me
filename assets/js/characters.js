@@ -49,7 +49,7 @@
     if (!grid) return;
     var n = document.getElementById("charCount");
     if (!query) {
-      grid.innerHTML = '<div class="empty-state"><div class="big">🔎</div><p>Type a name — search characters from every anime, live.</p></div>';
+      grid.innerHTML = '<div class="empty-state"><div class="big">🔎</div><p>Type a name. Search characters from every anime live.</p></div>';
       if (n) n.textContent = "search";
       return;
     }
@@ -80,7 +80,7 @@
       });
       if (n) n.textContent = r.list.length + " live results";
     }).catch(function () {
-      VT.toast("AniList is offline right now — try again shortly.");
+      VT.toast("AniList is offline right now. Try again shortly.");
       grid.innerHTML = '<div class="empty-state"><div class="big">📴</div><p>Search offline. The featured shelf still works.</p></div>';
     });
   }
@@ -108,7 +108,7 @@
     Promise.all([imgP, bioP, storyP]).then(function (rs) {
       var img = rs[0].img, bio = rs[1].character, story = rs[2];
       var anyLive = !!(rs[0].img || bio || (story && story.text));
-      if (!anyLive) VT.toast("Wiki offline — showing saved snapshot.");
+      if (!anyLive) VT.toast("Wiki offline. Showing saved snapshot.");
       var rel = VT.relatedVideos([c.name].concat(c.keys || []), 5, [c.series]);
       var facts = [
         ["Series", c.series],
@@ -121,8 +121,8 @@
           html: '<div class="wiki-text">' + VT.esc(stripAni(bio && bio.description) || c.blurb).replace(/\n/g, "<br>") + "</div>" },
         { id: "st", label: "Story",
           html: story.text
-            ? '<p class="src-note">Summary from the ' + VT.esc(c.series) + ' Wiki (CC-BY-SA) — trimmed.</p><div class="wiki-text">' + VT.esc(story.text).replace(/\n/g, "<br>") + "</div>"
-            : "<p>Story summary is offline right now — open the full wiki article instead.</p>" },
+            ? '<p class="src-note">Summary from the ' + VT.esc(c.series) + ' Wiki (CC-BY-SA). Trimmed.</p><div class="wiki-text">' + VT.esc(story.text).replace(/\n/g, "<br>") + "</div>"
+            : "<p>Story summary is offline right now. Open the full wiki article instead.</p>" },
         { id: "vd", label: "Videos (" + rel.length + ")",
           html: rel.length ? rel.map(VT.miniVideoHTML).join("") : "<p>No VerseTube video on " + VT.esc(c.name) + " yet.</p>" }
       ];
@@ -212,7 +212,7 @@
       document.querySelectorAll("#detailBody [data-wiki]").forEach(function (el) {
         el.addEventListener("click", function () {
           var w = el.getAttribute("data-wiki"), t = el.getAttribute("data-title");
-          openChar({ name: t, series: w === "naruto" ? "Naruto" : "One Piece", wiki: w, page: t, keys: [t], blurb: "From " + w + ".fandom.com — live summary loading…" });
+          openChar({ name: t, series: w === "naruto" ? "Naruto" : "One Piece", wiki: w, page: t, keys: [t], blurb: "From " + w + ".fandom.com. Live summary loading." });
         });
       });
     });
