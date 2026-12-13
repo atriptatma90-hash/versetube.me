@@ -1221,7 +1221,12 @@ body:has(.re-chat-panel.open) .chat-ticker.show,body:has(.re-chat-panel.open) .n
   main{padding-left:14px;padding-right:14px}
 }
 @media(max-width:480px){
-  .topbar .brand{display:none}
+  .topbar .brand{gap:0;padding:4px}
+  .topbar .brand img{width:30px;height:30px}
+}
+@media(max-width:620px){
+  .brand-mark{display:inline-flex!important}
+  .topbar .brand>span:not(.brand-mark){display:none}
 }
 .set-card .filter-tabs{flex-wrap:wrap;row-gap:8px}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}

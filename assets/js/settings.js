@@ -14,7 +14,10 @@
     markActive("setTheme", "data-theme-set", VT.getTheme());
     var re = document.body.classList.contains("re-mode");
     markActive("setLayout", "data-layout-set", re ? "re-green" : "std");
-    markActive("setIce", "data-ice-set", document.body.classList.contains("ice-blue") ? "blue" : "green");
+    var iceVal = document.body.classList.contains("re-blue") ? "blue"
+      : document.body.classList.contains("re-mode") ? "green"
+      : document.body.classList.contains("ice-blue") ? "blue" : "green";
+    markActive("setIce", "data-ice-set", iceVal);
   }
   function syncBgm() {
     var bgm = (typeof VT !== "undefined" && VT._bgm) || null;
@@ -58,8 +61,12 @@
     document.querySelectorAll("[data-ice-set]").forEach(function (b) {
       b.addEventListener("click", function () {
         var v = b.getAttribute("data-ice-set");
-        document.body.classList.toggle("ice-blue", v === "blue");
-        document.body.classList.toggle("ice-green", v !== "blue");
+        if (document.body.classList.contains("re-mode")) {
+          if (typeof VT !== "undefined" && VT.setLayoutMode) VT.setLayoutMode(v === "blue" ? "re-blue" : "re-green", false);
+        } else {
+          document.body.classList.toggle("ice-blue", v === "blue");
+          document.body.classList.toggle("ice-green", v !== "blue");
+        }
         try { localStorage.setItem("vt-ice", v); } catch (e) {}
         syncAppearance();
       });
