@@ -8,7 +8,7 @@ var VT = (function () {
   function getTheme() {
     var m = /[?&]theme=([a-z]+)/.exec(location.search);
     if (m && THEMES.indexOf(m[1]) > -1) return m[1];
-    try { return localStorage.getItem("vt-theme") || "verse"; } catch (e) { return "verse"; }
+    try { return localStorage.getItem("vt-theme") || "re"; } catch (e) { return "re"; }
   }
   function setTheme(t) {
     if (THEMES.indexOf(t) < 0) t = "verse";
@@ -1833,9 +1833,20 @@ var VT = (function () {
     });
     window.addEventListener("pagehide", savePosNow);
     applyTrack(idx, false, savedPos);
-    var pref = "off";
-    try { pref = localStorage.getItem("vt-bgm") || "off"; } catch (e) {}
-    if (pref === "on") au.play().then(syncBtn).catch(function () { syncBtn(); });
+    var pref = "on";
+    try { pref = localStorage.getItem("vt-bgm") || "on"; } catch (e) {}
+    if (pref === "on") {
+      au.play().then(syncBtn).catch(function () {
+        syncBtn();
+        var kick = function () {
+          au.play().then(syncBtn).catch(function () {});
+          window.removeEventListener("pointerdown", kick);
+          window.removeEventListener("keydown", kick);
+        };
+        window.addEventListener("pointerdown", kick);
+        window.addEventListener("keydown", kick);
+      });
+    }
     try {
       VT._bgm = {
         tracks: TRACKS,
