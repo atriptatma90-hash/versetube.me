@@ -2470,6 +2470,7 @@ var VT = (function () {
   function initWinter() {
     if (winterStarted || !document.body) return;
     winterStarted = true;
+    try { document.documentElement.setAttribute("data-snowspin", localStorage.getItem("vt-snowspin") === "off" ? "off" : "on"); } catch (e) {}
     ensureLoadBar();
     var snowOn = true;
     try { snowOn = localStorage.getItem("vt-snow") !== "off"; } catch (e) {}

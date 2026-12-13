@@ -105,6 +105,7 @@
       var off = false;
       try { off = localStorage.getItem("vt-snowspin") === "off"; } catch (e) {}
       try { localStorage.setItem("vt-snowspin", off ? "on" : "off"); } catch (e) {}
+      document.documentElement.setAttribute("data-snowspin", off ? "on" : "off");
       syncSpin();
     });
     syncSpin();
