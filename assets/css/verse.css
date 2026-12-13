@@ -1101,7 +1101,10 @@ body:has(.re-chat-panel.open) .chat-ticker.show,body:has(.re-chat-panel.open) .n
 }
 @media(max-width:1350px){.pill-nav .nav-button{padding:8px 11px}}
 @media(max-width:1300px){
-  .topbar-actions .kbd-hint,.topbar-actions .vt-about-btn,.bgm-caret{display:none}
+  .topbar-actions .vt-about-btn,.bgm-caret{display:none}
+}
+@media(min-width:621px) and (max-width:1300px){
+  .topbar-actions .kbd-hint{display:none}
 }
 @media(max-width:1150px){
   .pill-nav{display:none!important}
@@ -1210,4 +1213,15 @@ body:has(.re-chat-panel.open) .chat-ticker.show,body:has(.re-chat-panel.open) .n
   .section-link{display:inline-flex;align-items:center;min-height:40px}
   .vt-auth-label{display:none}
   .vt-auth-btn{padding:0 11px}
+  .theme-cycle-btn{display:none!important}
+  .vt-chat-btn{display:grid}
+  .topbar{padding:0 10px;gap:6px}
+  .topbar-btn{padding:8px 10px}
+  .filter-tabs button{font-size:14px}
+  main{padding-left:14px;padding-right:14px}
 }
+@media(max-width:480px){
+  .topbar .brand{display:none}
+}
+.set-card .filter-tabs{flex-wrap:wrap;row-gap:8px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
