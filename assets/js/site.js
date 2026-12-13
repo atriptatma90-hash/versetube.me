@@ -1987,9 +1987,19 @@ var VT = (function () {
       for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
       return h;
     }
+    function loadMyReactions() {
+      try { return JSON.parse(localStorage.getItem("vt-myreactions") || "[]") || []; } catch (e) { return []; }
+    }
+    function saveMyReactions(list) {
+      try { localStorage.setItem("vt-myreactions", JSON.stringify(list.slice(-200))); } catch (e) {}
+    }
+    function newMid() {
+      return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
     function msgEl(m) {
       var d = document.createElement("div");
       d.className = "chat-msg";
+      if (m.mid) d.setAttribute("data-mid", m.mid);
       var seed = m.seed || m.n;
       var hue = hashHue(seed);
       var initials = String(m.n).replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "?";
@@ -2002,12 +2012,15 @@ var VT = (function () {
       var badgeTxt = m.role === "mod" ? "MOD" : m.role === "vip" ? "VIP" : (m.badge || "");
       var badgeCls = m.role === "mod" ? "mod" : m.role === "vip" ? "vip" : "star";
       var reacts = "";
+      var myRx = loadMyReactions();
       if (Array.isArray(m.reactions) && m.reactions.length) {
         reacts = '<div class="chat-reactions">' + m.reactions.map(function (r) {
-          return '<button type="button" class="chat-reaction" data-e="' + esc(r.e) + '">' + esc(r.e) + " " + r.c + "</button>";
+          var on = myRx.indexOf((m.mid || "") + "|" + r.e) > -1;
+          return '<button type="button" class="chat-reaction' + (on ? " reacted" : "") + '" data-e="' + esc(r.e) + '" aria-pressed="' + on + '">' + esc(r.e) + " " + r.c + "</button>";
         }).join("") + "</div>";
       } else if (m.reactions) {
-        reacts = '<div class="chat-reactions"><button type="button" class="chat-reaction" data-e="\u2764">\u2764 ' + m.reactions + "</button></div>";
+        var on2 = myRx.indexOf((m.mid || "") + "|\u2764") > -1;
+        reacts = '<div class="chat-reactions"><button type="button" class="chat-reaction' + (on2 ? " reacted" : "") + '" data-e="\u2764" aria-pressed="' + on2 + '">\u2764 ' + m.reactions + "</button></div>";
       }
       d.innerHTML = avatar +
         '<div><div class="chat-name-row"><span class="chat-name' + nameCls + '"' + (nameCls ? "" : ' style="color:' + esc(m.c || "#e8e8ef") + '"') + ">" + esc(m.n) + "</span>" +
@@ -2122,7 +2135,7 @@ var VT = (function () {
       usedChatTexts[text] = 1;
       lastChatText = text;
       if (Object.keys(usedChatTexts).length > 400) usedChatTexts = {};
-      var m = { n: u.n, c: u.c, seed: u.n, role: u.role, gold: u.gold, holo: u.holo, badge: u.badge, t: text, mins: 0, reply: reply };
+      var m = { n: u.n, c: u.c, seed: u.n, role: u.role, gold: u.gold, holo: u.holo, badge: u.badge, t: text, mins: 0, reply: reply, mid: newMid() };
       if (Math.random() < 0.42) {
         var emos = ["\u2764", "\uD83D\uDD25", "\uD83D\uDE02", "\uD83D\uDC40", "\uD83D\uDCAF", "\u2728"].sort(function () { return Math.random() - 0.5; });
         var nr = 1 + Math.floor(Math.random() * 2);
@@ -2141,7 +2154,7 @@ var VT = (function () {
     }
     try {
       var mineSaved = JSON.parse(localStorage.getItem("vt-chatmine") || "[]");
-      mineSaved.forEach(function (m) { msgs.appendChild(msgEl(m)); });
+      mineSaved.forEach(function (m) { if (!m.mid) m.mid = newMid(); msgs.appendChild(msgEl(m)); });
       var savedName = localStorage.getItem("vt-chatname");
       if (savedName) input.placeholder = "Message as " + savedName + "\u2026";
     } catch (e) {}
@@ -2254,10 +2267,26 @@ var VT = (function () {
     msgs.addEventListener("click", function (e) {
       var rb = e.target.closest ? e.target.closest(".chat-reaction") : null;
       if (rb) {
+        var wrap = rb.closest(".chat-msg");
+        var key = (wrap ? wrap.getAttribute("data-mid") || "" : "") + "|" + (rb.getAttribute("data-e") || "");
+        var mine2 = loadMyReactions();
+        var at = mine2.indexOf(key);
         var parts = rb.textContent.trim().split(/\s+/);
         var cnt = parseInt(parts[parts.length - 1], 10) || 0;
         var emo = rb.getAttribute("data-e") || parts[0];
-        rb.textContent = emo + " " + (cnt + 1);
+        if (at > -1) {
+          cnt = Math.max(0, cnt - 1);
+          rb.classList.remove("reacted");
+          rb.setAttribute("aria-pressed", "false");
+          mine2.splice(at, 1);
+        } else {
+          cnt = cnt + 1;
+          rb.classList.add("reacted");
+          rb.setAttribute("aria-pressed", "true");
+          mine2.push(key);
+        }
+        saveMyReactions(mine2);
+        rb.textContent = emo + " " + cnt;
         rb.classList.remove("pop");
         void rb.offsetWidth;
         rb.classList.add("pop");
@@ -2290,7 +2319,7 @@ var VT = (function () {
           else if (ep.effect === "moon") effColor = "#a5b4fc";
         }
       } catch (err) {}
-      var mine = { n: name, c: effColor, seed: name, t: v, mins: 0 };
+      var mine = { n: name, c: effColor, seed: name, t: v, mins: 0, mid: newMid() };
       updateTicker(mine, true);
       msgs.appendChild(msgEl(mine));
       scrollChat();
