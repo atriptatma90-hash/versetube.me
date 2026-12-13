@@ -965,6 +965,23 @@ var VT = (function () {
       srcNav.querySelectorAll(".nav-button").forEach(function (a) { mp.appendChild(a.cloneNode(true)); });
       document.body.appendChild(mp);
     }
+    /* Theme cycle button for widths where the pill (and its sun button) is hidden. */
+    var topActions = topbar.querySelector(".topbar-actions");
+    if (topActions && !topActions.querySelector(".theme-cycle-btn")) {
+      var cyc = document.createElement("button");
+      cyc.type = "button";
+      cyc.className = "theme-cycle-btn";
+      cyc.setAttribute("aria-label", "Change theme");
+      cyc.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M4.8 4.8l2.1 2.1M17.1 17.1l2.1 2.1M19.2 4.8l2.1 2.1M6.9 17.1l2.1 2.1"/></svg>';
+      cyc.addEventListener("click", function () {
+        var order = ["verse", "black", "white", "re"];
+        var next = order[(order.indexOf(getTheme()) + 1) % order.length];
+        setTheme(next);
+        toast("Theme: " + next.charAt(0).toUpperCase() + next.slice(1));
+      });
+      var ytEl = topActions.querySelector(".yt-link");
+      if (ytEl) topActions.insertBefore(cyc, ytEl); else topActions.appendChild(cyc);
+    }
   }
   function snowCapSVG() {
     var cells = [];
@@ -2271,6 +2288,7 @@ var VT = (function () {
   function initNewsTicker() {
     if (document.getElementById("newsTicker")) return;
     if (/\/news(\.html)?($|[?#])/.test(location.pathname)) return;
+    if (/^\/((settings|help|profile)(\.html)?)($|[?#])/.test(location.pathname)) return;
     try { if (sessionStorage.getItem("vt-news-tick-off")) return; } catch (e) {}
     var SHORT = { ann: "ANN", ac: "Anime Corner", mal: "MAL" };
     var el = document.createElement("button");

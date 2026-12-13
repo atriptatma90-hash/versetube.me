@@ -1177,3 +1177,37 @@ body:has(.re-chat-panel.open) .chat-ticker.show,body:has(.re-chat-panel.open) .n
 .member-main small{display:block;color:var(--muted);font-size:12px}
 .set-note{color:var(--muted);font-size:13.5px}
 .pf-file{color:var(--muted);font-size:13px}
+/* ---- mobile usability pass ---- */
+.theme-cycle-btn{display:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--soft);color:var(--muted);place-items:center;cursor:pointer;flex:none}
+.theme-cycle-btn svg{width:19px;height:19px}
+.theme-cycle-btn:hover{color:var(--accent);border-color:var(--accent)}
+@media(max-width:1150px){.theme-cycle-btn{display:grid}}
+@media(max-width:620px){
+  .rev{opacity:1!important;transform:none!important;transition:none!important}
+  .search-box,.chat-input,.fb-input,.theme-select,textarea,select{font-size:16px}
+  .yt-link{display:none}
+  .vt-burger{width:44px;height:44px}
+  .bgm-btn{width:40px;height:40px}
+  .vt-auth-btn{height:42px}
+  .vt-chat-btn{width:40px;height:40px}
+  .topbar-btn{min-height:40px}
+  .filter-tabs button{min-height:44px;padding:10px 16px}
+  .search-box{height:44px}
+  .chat-iconbtn{width:38px;height:38px}
+  .chat-music-btn{width:40px;height:40px}
+  .chat-reaction{min-height:36px;padding:6px 12px}
+  .vt-totop{width:44px;height:44px}
+  .vt-side-close{width:42px;height:42px}
+  .set-row{flex-direction:column;align-items:stretch;gap:10px}
+  .set-vol{max-width:none;width:100%}
+  .set-track{flex-direction:column;align-items:flex-start;gap:2px}
+  .chat-ticker,.news-ticker{left:auto;right:8px;width:auto;max-width:min(300px,calc(100vw - 16px))}
+}
+@media(max-width:620px){
+  .vt-totop{width:44px;height:44px}
+  .chat-ticker,.news-ticker{min-height:44px}
+  .chat-reaction{min-height:40px}
+  .section-link{display:inline-flex;align-items:center;min-height:40px}
+  .vt-auth-label{display:none}
+  .vt-auth-btn{padding:0 11px}
+}
