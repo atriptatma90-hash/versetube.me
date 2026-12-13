@@ -165,7 +165,7 @@ dialog::backdrop{background:#0009}
 .detail-header{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:10px 52px 4px 16px;align-items:start}
 .detail-art{height:64px;border-radius:10px;overflow:hidden;background:var(--soft);position:relative}
 .detail-art img{object-position:top center}
-.detail-heading h2{font-size:21px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-heading h2{font-size:21px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .detail-heading p{font-size:13px}
 .detail-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border:0}
 .detail-platform{font-size:13px;color:var(--accent);margin-bottom:6px;font-weight:700;letter-spacing:1px}
@@ -1180,6 +1180,16 @@ body:has(.re-chat-panel.open) .chat-ticker.show,body:has(.re-chat-panel.open) .n
 .member-main small{display:block;color:var(--muted);font-size:12px}
 .set-note{color:var(--muted);font-size:13.5px}
 .pf-file{color:var(--muted);font-size:13px}
+/* dialog polish */
+.detail-body{scroll-padding-top:8px;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16px,#000 100%);mask-image:linear-gradient(180deg,transparent 0,#000 16px,#000 100%)}
+.detail-tabs{padding-right:20px;-webkit-mask-image:linear-gradient(90deg,#000 94%,transparent);mask-image:linear-gradient(90deg,#000 94%,transparent)}
+.dialog-close:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:1px}
+@media(max-width:620px){
+  .detail-facts{padding:0 16px 2px}
+  .detail-body{padding:18px 16px}
+  .fact-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .fact strong{font-size:12.5px}
+}
 /* ---- mobile usability pass ---- */
 .theme-cycle-btn{display:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--soft);color:var(--muted);place-items:center;cursor:pointer;flex:none}
 .theme-cycle-btn svg{width:19px;height:19px}

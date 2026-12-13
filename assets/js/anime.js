@@ -181,7 +181,7 @@
       ["Episodes", m.episodes || "-"],
       ["Status", String(m.status || "-").replace(/_/g, " ")],
       ["Format", m.format || "-"],
-      ["Genres", (m.genres || []).slice(0, 4).join(", ") || "-"]
+      ["Genres", (m.genres || []).join(", ") || "-"]
     ];
     var wsites0 = watchSites(m);
     if (wsites0.length) factsList.push(["Watch", wsites0.map(function (w) { return w.site; }).join(", ")]);
