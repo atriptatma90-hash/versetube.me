@@ -1180,6 +1180,8 @@ body:has(.re-chat-panel.open) .chat-ticker.show,body:has(.re-chat-panel.open) .n
 .member-main small{display:block;color:var(--muted);font-size:12px}
 .set-note{color:var(--muted);font-size:13.5px}
 .pf-file{color:var(--muted);font-size:13px}
+.snowflake-btn.spin{animation:snowSpin .5s ease}
+@keyframes snowSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 /* dialog polish */
 .detail-body{scroll-padding-top:8px;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16px,#000 100%);mask-image:linear-gradient(180deg,transparent 0,#000 16px,#000 100%)}
 .detail-tabs{padding-right:20px;-webkit-mask-image:linear-gradient(90deg,#000 94%,transparent);mask-image:linear-gradient(90deg,#000 94%,transparent)}

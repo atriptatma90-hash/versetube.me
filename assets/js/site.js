@@ -851,6 +851,14 @@ var VT = (function () {
       kh.setAttribute("aria-label", "Toggle green / blue");
       kh.setAttribute("title", "Green / blue (Ctrl+\u2318+S focuses search)");
       kh.addEventListener("click", function () {
+        var spinOn = true;
+        try { spinOn = localStorage.getItem("vt-snowspin") !== "off"; } catch (e) {}
+        if (spinOn) {
+          kh.classList.remove("spin");
+          void kh.offsetWidth;
+          kh.classList.add("spin");
+          setTimeout(function () { kh.classList.remove("spin"); }, 550);
+        }
         if (document.body.classList.contains("re-blue")) setLayoutMode("re-green");
         else if (document.body.classList.contains("re-mode")) setLayoutMode("re-blue");
         else {

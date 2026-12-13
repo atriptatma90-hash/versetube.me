@@ -95,6 +95,19 @@
       try { localStorage.setItem("vt-snow", off ? "on" : "off"); } catch (e) {}
       location.reload();
     });
+    var spinBtn = document.getElementById("setSnowSpin");
+    function syncSpin() {
+      var off = false;
+      try { off = localStorage.getItem("vt-snowspin") === "off"; } catch (e) {}
+      if (spinBtn) spinBtn.textContent = off ? "Off" : "On";
+    }
+    if (spinBtn) spinBtn.addEventListener("click", function () {
+      var off = false;
+      try { off = localStorage.getItem("vt-snowspin") === "off"; } catch (e) {}
+      try { localStorage.setItem("vt-snowspin", off ? "on" : "off"); } catch (e) {}
+      syncSpin();
+    });
+    syncSpin();
     var top = document.getElementById("topSearch");
     if (top) top.addEventListener("keydown", function (e) {
       if (e.key === "Enter" && top.value.trim()) location.href = "/characters?q=" + encodeURIComponent(top.value.trim());
