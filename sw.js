@@ -1,6 +1,6 @@
 /* VerseTube service worker: offline app shell + runtime image caching.
    Bump CACHE under every release together with the ?v= asset version. */
-var CACHE = "vt-v37";
+var CACHE = "vt-v38";
 var PRECACHE = [
   "/",
   "/index.html",
@@ -15,24 +15,24 @@ var PRECACHE = [
   "/videos",
   "/wallpapers",
   "/logo.png",
-  "/assets/css/verse.css?v=36",
-  "/assets/js/site.js?v=36",
-  "/assets/js/data.js?v=36",
-  "/assets/js/videos.js?v=36",
-  "/assets/js/videos-page.js?v=36",
-  "/assets/js/facts.js?v=36",
-  "/assets/js/home.js?v=36",
-  "/assets/js/anime.js?v=36",
-  "/assets/js/characters.js?v=36",
-  "/assets/js/stories.js?v=36",
-  "/assets/js/news.js?v=36",
-  "/assets/js/big3.js?v=36",
-  "/assets/js/settings.js?v=36",
-  "/assets/js/help.js?v=36",
-  "/assets/js/profile.js?v=36",
-  "/assets/js/auth.js?v=36",
-  "/assets/js/firebase-config.js?v=36",
-  "/assets/js/wallpapers.js?v=36",
+  "/assets/css/verse.css?v=38",
+  "/assets/js/site.js?v=38",
+  "/assets/js/data.js?v=38",
+  "/assets/js/videos.js?v=38",
+  "/assets/js/videos-page.js?v=38",
+  "/assets/js/facts.js?v=38",
+  "/assets/js/home.js?v=38",
+  "/assets/js/anime.js?v=38",
+  "/assets/js/characters.js?v=38",
+  "/assets/js/stories.js?v=38",
+  "/assets/js/news.js?v=38",
+  "/assets/js/big3.js?v=38",
+  "/assets/js/settings.js?v=38",
+  "/assets/js/help.js?v=38",
+  "/assets/js/profile.js?v=38",
+  "/assets/js/auth.js?v=38",
+  "/assets/js/firebase-config.js?v=38",
+  "/assets/js/wallpapers.js?v=38",
   "/assets/img/big3/fx-lightning.png",
   "/assets/img/big3/fx-spiral.png",
   "/assets/img/big3/fx-crescent.png"
@@ -81,29 +81,23 @@ self.addEventListener("fetch", function (e) {
   if (req.mode === "navigate") {
     e.respondWith(
       fetch(req).then(function (res) {
-        putClone(req, res);
-        /* Also key the response under both slash variants GitHub Pages may redirect between. */
-        try {
-          var p = url.pathname;
-          if (p.endsWith("/")) putClone(p.replace(/\/$/, ""), res);
-          else if (!p.endsWith(".html")) putClone(p + "/", res);
-        } catch (err) {}
+        if (res && res.status === 200) putClone(req, res);
         return res;
       }).catch(function () {
-        return caches.match(req).then(function (hit) {
-          if (hit) return hit;
-          return caches.match(url.pathname).then(function (hit2) {
-            if (hit2) return hit2;
-            var noSlash = url.pathname.replace(/\/$/, "");
-            return caches.match(noSlash).then(function (hit3) {
-              if (hit3) return hit3;
-              var withSlash = noSlash + "/";
-              return caches.match(withSlash).then(function (hit4) {
-                return hit4 || caches.match("/index.html");
-              });
+        var candidates = [req, url.pathname, "/index.html"];
+        if (url.pathname !== "/" && url.pathname.endsWith("/")) candidates.push(url.pathname.replace(/\/$/, ""));
+        if (!url.pathname.endsWith("/") && !url.pathname.endsWith(".html")) candidates.push(url.pathname + "/");
+        var chain = Promise.resolve(null);
+        candidates.forEach(function (c) {
+          chain = chain.then(function (found) {
+            if (found) return found;
+            return caches.match(c).then(function (hit) {
+              if (hit && /text\/html/.test(hit.headers.get("content-type") || "")) return hit;
+              return null;
             });
           });
         });
+        return chain.then(function (hit) { return hit || caches.match("/index.html"); });
       })
     );
     return;
