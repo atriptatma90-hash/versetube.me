@@ -256,9 +256,11 @@
     btn.id = "vtAuthBtn";
     btn.className = "vt-auth-btn";
     renderBtn();
+    var settingsBtn = actions.querySelector(".vt-settings-btn");
     var chatBtn = actions.querySelector(".vt-chat-btn");
-    if (chatBtn) actions.insertBefore(btn, chatBtn);
-    else if (chatBtn === null) {
+    if (settingsBtn) actions.insertBefore(btn, settingsBtn);
+    else if (chatBtn) actions.insertBefore(btn, chatBtn);
+    else {
       var yt = actions.querySelector(".yt-link");
       if (yt) actions.insertBefore(btn, yt); else actions.appendChild(btn);
     }

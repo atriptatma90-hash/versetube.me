@@ -883,14 +883,6 @@ var VT = (function () {
         if (open) { var inp2 = document.getElementById("topSearch"); if (inp2) setTimeout(function () { inp2.focus(); }, 60); }
       });
       actionsEl.insertBefore(msb, yt);
-      var ab = document.createElement("button");
-      ab.type = "button";
-      ab.className = "vt-about-btn";
-      ab.textContent = "\u24d8";
-      ab.setAttribute("aria-label", "About VerseTube");
-      ab.setAttribute("title", "About VerseTube");
-      ab.addEventListener("click", openAbout);
-      actionsEl.insertBefore(ab, yt);
       var rb = document.createElement("button");
       rb.type = "button";
       rb.className = "re-mode-toggle topbar-btn";
@@ -1312,10 +1304,25 @@ var VT = (function () {
     openDetail({
       eyebrow: "ABOUT", title: "About VerseTube", sub: "Anime wiki \u00b7 lore \u00b7 4K wallpapers",
       img: "/logo.png",
-      facts: [["Data", "AniList \u00b7 MyAnimeList"], ["Wiki summaries", "Naruto \u00b7 One Piece (CC-BY-SA)"], ["Wallpapers", "4KWallVerse"]],
+      facts: [["Data", "AniList \u00b7 MyAnimeList"], ["Wiki summaries", "Naruto \u00b7 One Piece (CC-BY-SA)"], ["Wallpapers", "4KWallVerse"], ["Tools", "Watch Order \u00b7 Sequel Locator \u00b7 Quiz"]],
       tabs: [{ id: "ov", label: "About", html:
-        '<div class="wiki-text">VerseTube anime wiki \u2014 <a href="/anime">browse every anime</a> with live MyAnimeList scores, <a href="/characters">search any character</a> across all series, read <a href="/stories">story arc summaries</a> from the fandom wikis, download <a href="/wallpapers">free 4K anime wallpapers</a> for phone and desktop, and watch <a href="/videos">VerseTube videos</a> on YouTube. Browse hundreds of free 4K anime wallpapers \u2014 HD phone wallpapers and desktop backgrounds in portrait and landscape, updated regularly.</div>' +
-        '<p class="src-note" style="margin-top:14px">Anime data: <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a> \u00b7 <a href="https://myanimelist.net" target="_blank" rel="noopener">MyAnimeList</a> (via Jikan), cached for hours \u2014 snapshots show if the APIs are down. Wiki summaries: <a href="https://naruto.fandom.com" target="_blank" rel="noopener">Naruto Wiki</a> \u00b7 <a href="https://onepiece.fandom.com" target="_blank" rel="noopener">One Piece Wiki</a> (CC-BY-SA, trimmed with links to full articles). Featured character files pull full story summaries from those wikis. Wallpapers provided by <a href="https://4kwallverse.vercel.app" target="_blank" rel="noopener">4KWallVerse</a> \u2014 download links are signed fresh on every visit.</p>'
+        '<div class="wiki-text"><p class="about-lead">VerseTube is a free anime wiki for checking scores and finding what to watch next.</p>' +
+        '<ul class="about-list">' +
+        '<li><strong><a href="/anime">Browse every anime</a></strong> with live scores, episode counts, genres, and synopses.</li>' +
+        '<li><strong><a href="/characters">Search any character</a></strong> across all series and open a full character file.</li>' +
+        '<li><strong><a href="/stories">Read story arc summaries</a></strong> from the Naruto and One Piece wikis.</li>' +
+        '<li><strong><a href="/wallpapers">Download free 4K wallpapers</a></strong> for phones and desktops in portrait and landscape.</li>' +
+        '<li><strong><a href="/videos">Watch VerseTube videos</a></strong> and shorts from the channel feed.</li>' +
+        '<li>Use <strong>Watch Order</strong> to sort a franchise by air date.</li>' +
+        '<li>Use <strong>Sequel Locator</strong> to find related titles you have not added yet.</li>' +
+        '<li>Play the <strong>Anime Quiz</strong> to test how well you know characters and series.</li>' +
+        "</ul>" +
+        '<p class="src-note" style="margin-top:14px">Data sources:</p>' +
+        '<ul class="about-list about-sources">' +
+        '<li>Anime data comes from <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a> and <a href="https://myanimelist.net" target="_blank" rel="noopener">MyAnimeList</a> via Jikan. Results are cached for hours. Saved snapshots appear if an API is unavailable.</li>' +
+        '<li>Wiki summaries come from <a href="https://naruto.fandom.com" target="_blank" rel="noopener">Naruto Wiki</a> and <a href="https://onepiece.fandom.com" target="_blank" rel="noopener">One Piece Wiki</a> under CC-BY-SA. Text is trimmed and links to the full articles are included.</li>' +
+        '<li>Wallpapers come from <a href="https://4kwallverse.vercel.app" target="_blank" rel="noopener">4KWallVerse</a>. Download links are signed fresh on every visit.</li>' +
+        "</ul></div>"
       }],
       sourceUrl: "https://anilist.co", sourceLabel: "AniList", cached: false
     });
@@ -1890,6 +1897,8 @@ var VT = (function () {
       if (t) setTimeout(function () { t.focus(); }, 60);
     }
     document.addEventListener("click", function (e) {
+      var ab2 = e.target.closest ? e.target.closest('[data-action="about"]') : null;
+      if (ab2) { e.preventDefault(); document.body.classList.remove("side-open"); openAbout(); return; }
       var b = e.target.closest ? e.target.closest('[data-action="feedback"]') : null;
       if (b) { e.preventDefault(); openFb(); }
     });
@@ -1916,12 +1925,15 @@ var VT = (function () {
     if (document.querySelector(".re-chat-panel")) return;
     var actions = document.querySelector(".topbar-actions");
     var yt = document.querySelector(".yt-link");
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "vt-chat-btn";
-    btn.setAttribute("aria-label", "Open live chat");
-    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>';
-    if (actions) actions.insertBefore(btn, yt);
+    if (actions && !actions.querySelector(".vt-settings-btn")) {
+      var gear = document.createElement("a");
+      gear.href = "/settings";
+      gear.className = "vt-settings-btn";
+      gear.setAttribute("aria-label", "Settings");
+      gear.title = "Settings";
+      gear.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+      actions.insertBefore(gear, yt);
+    }
     var panel = document.createElement("aside");
     panel.className = "re-chat-panel";
     panel.setAttribute("aria-label", "Live chat");
@@ -2260,9 +2272,12 @@ var VT = (function () {
     panel.querySelector("#chatRules").addEventListener("click", showRules);
     panel.querySelector("#chatHelp").addEventListener("click", showRules);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePanel(); });
-    btn.addEventListener("click", function () {
-      panel.classList.toggle("open");
-      if (panel.classList.contains("open")) { scrollChat(); setTimeout(function () { input.focus(); }, 200); }
+    document.querySelectorAll('[data-action="chat"]').forEach(function (lb) {
+      lb.addEventListener("click", function () {
+        document.body.classList.remove("side-open");
+        panel.classList.toggle("open");
+        if (panel.classList.contains("open")) { scrollChat(); setTimeout(function () { input.focus(); }, 200); }
+      });
     });
     msgs.addEventListener("click", function (e) {
       var rb = e.target.closest ? e.target.closest(".chat-reaction") : null;
@@ -2611,6 +2626,6 @@ var VT = (function () {
     thumbFail: thumbFail, openCharacter: openCharacter, charName: charName, wikiText: wikiText, _detailChars: [],
     heroesCharacter: heroesCharacter, enrichCharacterFile: enrichCharacterFile, injectCharFile: injectCharFile,
     fetchNews: fetchNews, NEWS_FEEDS: NEWS_FEEDS, enrichNewsImages: enrichNewsImages,
-    setLayoutMode: setLayoutMode
+    setLayoutMode: setLayoutMode, openAbout: openAbout
   };
 })();
