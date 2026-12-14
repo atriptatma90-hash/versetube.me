@@ -1254,3 +1254,7 @@ body:has(.re-chat-panel.open) .chat-ticker.show,body:has(.re-chat-panel.open) .n
 }
 .set-card .filter-tabs{flex-wrap:wrap;row-gap:8px}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* White theme inside Cool layout: light surfaces instead of forced dark */
+:root[data-theme="white"] body.re-mode{--bg:#f4f4f6;--surface:#ffffff;--soft:#ececf0;--hover:#e3e3ea;--border:#d9d9e1;--text:#141418;--muted:#5c5c66;--faint:#8a8a94}
+:root[data-theme="white"] body.re-mode .sidebar{background:#fffffff0}
+:root[data-theme="white"] .vt-snowfall{filter:invert(1) opacity(.5)}

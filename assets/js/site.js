@@ -2509,6 +2509,9 @@ var VT = (function () {
     initChat();
     initNewsTicker();
     if (window.VTAuthUI) VTAuthUI.init();
+    try {
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {});
+    } catch (e) {}
     initFooter();
     var layoutParam = /[?&]layout=(re-blue|re-green|re|std)/.exec(location.search);
     var storedLayout = "std";

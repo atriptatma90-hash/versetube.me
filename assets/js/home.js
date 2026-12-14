@@ -24,8 +24,6 @@
     if (slides.length < 2) return;
     var reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     intro.classList.add("has-spot");
-    var heroArt = intro.querySelector(".hero-art");
-    if (heroArt) heroArt.style.display = "none";
     var layer = document.createElement("div");
     layer.className = "spot-slides";
     layer.setAttribute("aria-hidden", "true");
