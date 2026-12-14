@@ -2510,7 +2510,25 @@ var VT = (function () {
     initNewsTicker();
     if (window.VTAuthUI) VTAuthUI.init();
     try {
-      if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {});
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").then(function (reg) {
+          window.__vtSW = reg;
+          if (reg.waiting) {
+            try { reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (e) {}
+          }
+          reg.addEventListener("updatefound", function () {
+            var nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener("statechange", function () {
+              if (nw.state === "installed" && navigator.serviceWorker.controller) {
+                try { nw.postMessage({ type: "SKIP_WAITING" }); } catch (e) {}
+              }
+            });
+          });
+        }).catch(function (err) {
+          try { console.warn("[vt-sw] register failed", err && err.message); } catch (e) {}
+        });
+      }
     } catch (e) {}
     initFooter();
     var layoutParam = /[?&]layout=(re-blue|re-green|re|std)/.exec(location.search);

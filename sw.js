@@ -1,6 +1,6 @@
 /* VerseTube service worker: offline app shell + runtime image caching.
    Bump CACHE under every release together with the ?v= asset version. */
-var CACHE = "vt-v36";
+var CACHE = "vt-v37";
 var PRECACHE = [
   "/",
   "/index.html",
@@ -38,12 +38,23 @@ var PRECACHE = [
   "/assets/img/big3/fx-crescent.png"
 ];
 
+function addWithRetry(cache, u) {
+  return cache.add(u).catch(function () {
+    return cache.add(u).catch(function () { return null; });
+  });
+}
 self.addEventListener("install", function (e) {
   e.waitUntil(
     caches.open(CACHE).then(function (cache) {
-      return Promise.allSettled(PRECACHE.map(function (u) { return cache.add(u); }));
+      return Promise.all(PRECACHE.map(function (u) { return addWithRetry(cache, u); })).then(function (results) {
+        var ok = results.filter(Boolean).length;
+        console.log("[vt-sw] precached " + ok + "/" + PRECACHE.length);
+      });
     }).then(function () { return self.skipWaiting(); })
   );
+});
+self.addEventListener("message", function (e) {
+  if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", function (e) {
@@ -69,11 +80,28 @@ self.addEventListener("fetch", function (e) {
   /* Page navigations: network first, cached page fallback when offline. */
   if (req.mode === "navigate") {
     e.respondWith(
-      fetch(req).then(function (res) { return putClone(req, res); }).catch(function () {
+      fetch(req).then(function (res) {
+        putClone(req, res);
+        /* Also key the response under both slash variants GitHub Pages may redirect between. */
+        try {
+          var p = url.pathname;
+          if (p.endsWith("/")) putClone(p.replace(/\/$/, ""), res);
+          else if (!p.endsWith(".html")) putClone(p + "/", res);
+        } catch (err) {}
+        return res;
+      }).catch(function () {
         return caches.match(req).then(function (hit) {
           if (hit) return hit;
           return caches.match(url.pathname).then(function (hit2) {
-            return hit2 || caches.match("/index.html");
+            if (hit2) return hit2;
+            var noSlash = url.pathname.replace(/\/$/, "");
+            return caches.match(noSlash).then(function (hit3) {
+              if (hit3) return hit3;
+              var withSlash = noSlash + "/";
+              return caches.match(withSlash).then(function (hit4) {
+                return hit4 || caches.match("/index.html");
+              });
+            });
           });
         });
       })
