@@ -1,6 +1,6 @@
 /* VerseTube service worker: offline app shell + runtime image caching.
    Bump CACHE under every release together with the ?v= asset version. */
-var CACHE = "vt-v40";
+var CACHE = "vt-v41";
 var PRECACHE = [
   "/",
   "/index.html",
@@ -25,24 +25,24 @@ var PRECACHE = [
   "/videos.html",
   "/wallpapers.html",
   "/logo.png",
-  "/assets/css/verse.css?v=40",
-  "/assets/js/site.js?v=40",
-  "/assets/js/data.js?v=40",
-  "/assets/js/videos.js?v=40",
-  "/assets/js/videos-page.js?v=40",
-  "/assets/js/facts.js?v=40",
-  "/assets/js/home.js?v=40",
-  "/assets/js/anime.js?v=40",
-  "/assets/js/characters.js?v=40",
-  "/assets/js/stories.js?v=40",
-  "/assets/js/news.js?v=40",
-  "/assets/js/big3.js?v=40",
-  "/assets/js/settings.js?v=40",
-  "/assets/js/help.js?v=40",
-  "/assets/js/profile.js?v=40",
-  "/assets/js/auth.js?v=40",
-  "/assets/js/firebase-config.js?v=40",
-  "/assets/js/wallpapers.js?v=40",
+  "/assets/css/verse.css?v=41",
+  "/assets/js/site.js?v=41",
+  "/assets/js/data.js?v=41",
+  "/assets/js/videos.js?v=41",
+  "/assets/js/videos-page.js?v=41",
+  "/assets/js/facts.js?v=41",
+  "/assets/js/home.js?v=41",
+  "/assets/js/anime.js?v=41",
+  "/assets/js/characters.js?v=41",
+  "/assets/js/stories.js?v=41",
+  "/assets/js/news.js?v=41",
+  "/assets/js/big3.js?v=41",
+  "/assets/js/settings.js?v=41",
+  "/assets/js/help.js?v=41",
+  "/assets/js/profile.js?v=41",
+  "/assets/js/auth.js?v=41",
+  "/assets/js/firebase-config.js?v=41",
+  "/assets/js/wallpapers.js?v=41",
   "/assets/img/big3/fx-lightning.png",
   "/assets/img/big3/fx-spiral.png",
   "/assets/img/big3/fx-crescent.png"
@@ -53,18 +53,49 @@ function addWithRetry(cache, u) {
     return cache.add(u).catch(function () { return null; });
   });
 }
+var CRITICAL = [
+  "/",
+  "/index.html",
+  "/logo.png",
+  "/assets/css/verse.css?v=41",
+  "/assets/js/site.js?v=41"
+];
 self.addEventListener("install", function (e) {
   e.waitUntil(
     caches.open(CACHE).then(function (cache) {
-      return Promise.all(PRECACHE.map(function (u) { return addWithRetry(cache, u); })).then(function (results) {
+      /* Critical shell must succeed atomically. If the network drops during
+         install, the install fails and the browser retries on a later online
+         visit instead of activating a half-cached worker. */
+      return cache.addAll(CRITICAL).then(function () {
+        return Promise.all(PRECACHE.map(function (u) { return addWithRetry(cache, u); }));
+      }).then(function (results) {
         var ok = results.filter(Boolean).length;
         console.log("[vt-sw] precached " + ok + "/" + PRECACHE.length);
       });
     }).then(function () { return self.skipWaiting(); })
   );
 });
+var backfilling = false;
 self.addEventListener("message", function (e) {
-  if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting();
+  if (e.data && e.data.type === "SKIP_WAITING") { self.skipWaiting(); return; }
+  if (e.data && e.data.type === "BACKFILL" && !backfilling) {
+    backfilling = true;
+    e.waitUntil(
+      caches.open(CACHE).then(function (cache) {
+        var chain = Promise.resolve();
+        PRECACHE.forEach(function (u) {
+          chain = chain.then(function () {
+            var opts = u.indexOf("/assets/") === 0 ? { ignoreSearch: true } : undefined;
+            return cache.match(u, opts).then(function (hit) {
+              if (!hit) return addWithRetry(cache, u);
+              return null;
+            });
+          });
+        });
+        return chain;
+      }).then(function () { backfilling = false; }, function () { backfilling = false; })
+    );
+  }
 });
 
 self.addEventListener("activate", function (e) {

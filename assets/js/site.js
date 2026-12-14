@@ -2513,6 +2513,12 @@ var VT = (function () {
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(function (reg) {
           window.__vtSW = reg;
+          try { reg.update().catch(function () {}); } catch (e) {}
+          try {
+            navigator.serviceWorker.ready.then(function (r2) {
+              if (r2 && r2.active) r2.active.postMessage({ type: "BACKFILL" });
+            }).catch(function () {});
+          } catch (e) {}
           if (reg.waiting) {
             try { reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (e) {}
           }
