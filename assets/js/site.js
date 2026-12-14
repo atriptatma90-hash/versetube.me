@@ -2511,7 +2511,7 @@ var VT = (function () {
     if (window.VTAuthUI) VTAuthUI.init();
     try {
       if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("/sw.js").then(function (reg) {
+        navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(function (reg) {
           window.__vtSW = reg;
           if (reg.waiting) {
             try { reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (e) {}

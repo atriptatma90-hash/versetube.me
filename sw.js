@@ -1,6 +1,6 @@
 /* VerseTube service worker: offline app shell + runtime image caching.
    Bump CACHE under every release together with the ?v= asset version. */
-var CACHE = "vt-v38";
+var CACHE = "vt-v40";
 var PRECACHE = [
   "/",
   "/index.html",
@@ -14,25 +14,35 @@ var PRECACHE = [
   "/profile",
   "/videos",
   "/wallpapers",
+  "/anime.html",
+  "/characters.html",
+  "/big3.html",
+  "/news.html",
+  "/stories.html",
+  "/settings.html",
+  "/help.html",
+  "/profile.html",
+  "/videos.html",
+  "/wallpapers.html",
   "/logo.png",
-  "/assets/css/verse.css?v=38",
-  "/assets/js/site.js?v=38",
-  "/assets/js/data.js?v=38",
-  "/assets/js/videos.js?v=38",
-  "/assets/js/videos-page.js?v=38",
-  "/assets/js/facts.js?v=38",
-  "/assets/js/home.js?v=38",
-  "/assets/js/anime.js?v=38",
-  "/assets/js/characters.js?v=38",
-  "/assets/js/stories.js?v=38",
-  "/assets/js/news.js?v=38",
-  "/assets/js/big3.js?v=38",
-  "/assets/js/settings.js?v=38",
-  "/assets/js/help.js?v=38",
-  "/assets/js/profile.js?v=38",
-  "/assets/js/auth.js?v=38",
-  "/assets/js/firebase-config.js?v=38",
-  "/assets/js/wallpapers.js?v=38",
+  "/assets/css/verse.css?v=40",
+  "/assets/js/site.js?v=40",
+  "/assets/js/data.js?v=40",
+  "/assets/js/videos.js?v=40",
+  "/assets/js/videos-page.js?v=40",
+  "/assets/js/facts.js?v=40",
+  "/assets/js/home.js?v=40",
+  "/assets/js/anime.js?v=40",
+  "/assets/js/characters.js?v=40",
+  "/assets/js/stories.js?v=40",
+  "/assets/js/news.js?v=40",
+  "/assets/js/big3.js?v=40",
+  "/assets/js/settings.js?v=40",
+  "/assets/js/help.js?v=40",
+  "/assets/js/profile.js?v=40",
+  "/assets/js/auth.js?v=40",
+  "/assets/js/firebase-config.js?v=40",
+  "/assets/js/wallpapers.js?v=40",
   "/assets/img/big3/fx-lightning.png",
   "/assets/img/big3/fx-spiral.png",
   "/assets/img/big3/fx-crescent.png"
@@ -71,6 +81,44 @@ function putClone(req, res) {
   return res;
 }
 
+function assetKey(url) {
+  /* First-party assets are cached by pathname only. Their ?v= query is a
+     cache-buster for HTTP caches, not part of the offline app-shell identity. */
+  return url.origin + url.pathname;
+}
+function matchAsset(req, url) {
+  return caches.open(CACHE).then(function (cache) {
+    return cache.match(assetKey(url)).then(function (hit) {
+      if (hit) return hit;
+      return cache.match(req, { ignoreSearch: true }).then(function (hit2) {
+        if (hit2) return hit2;
+        return cache.keys().then(function (keys) {
+          var found = null;
+          keys.some(function (k) {
+            try {
+              if (new URL(k.url).pathname === url.pathname) { found = k; return true; }
+            } catch (e) {}
+            return false;
+          });
+          return found ? cache.match(found) : undefined;
+        });
+      });
+    });
+  });
+}
+function putAsset(url, res) {
+  var copy = res.clone();
+  caches.open(CACHE).then(function (cache) { cache.put(assetKey(url), copy); }).catch(function () {});
+  return res;
+}
+function htmlHit(candidate) {
+  var opts = (typeof candidate === "string") ? { ignoreSearch: true } : undefined;
+  return caches.match(candidate, opts).then(function (hit) {
+    if (hit && /text\/html/.test(hit.headers.get("content-type") || "")) return hit;
+    return null;
+  });
+}
+
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
@@ -91,13 +139,10 @@ self.addEventListener("fetch", function (e) {
         candidates.forEach(function (c) {
           chain = chain.then(function (found) {
             if (found) return found;
-            return caches.match(c).then(function (hit) {
-              if (hit && /text\/html/.test(hit.headers.get("content-type") || "")) return hit;
-              return null;
-            });
+            return htmlHit(c);
           });
         });
-        return chain.then(function (hit) { return hit || caches.match("/index.html"); });
+        return chain.then(function (hit) { return hit || htmlHit("/index.html"); });
       })
     );
     return;
@@ -110,10 +155,13 @@ self.addEventListener("fetch", function (e) {
 
   /* First-party assets and images: cache first, refresh in background. */
   if (isAsset || isImage) {
+    var firstParty = url.origin === self.location.origin && isAsset;
     e.respondWith(
-      caches.match(req).then(function (hit) {
+      (firstParty ? matchAsset(req, url) : caches.match(req)).then(function (hit) {
         var net = fetch(req).then(function (res) {
-          if (res && (res.status === 200 || res.type === "opaque")) putClone(req, res);
+          if (res && (res.status === 200 || res.type === "opaque")) {
+            if (firstParty) putAsset(url, res); else putClone(req, res);
+          }
           return res;
         }).catch(function () { return hit; });
         return hit || net;
