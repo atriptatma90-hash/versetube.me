@@ -1,5 +1,4 @@
-/* VerseTube Anime Quiz: round engine, XP progression, badges and results.
-   Loaded only on /quiz. All progress stays in localStorage. */
+/* VerseTube Anime Quiz: rounds, XP, badges, daily streak. Loaded only on /quiz. */
 (function () {
   "use strict";
 
@@ -38,9 +37,9 @@
     { at: 15, name: "Legend" }
   ];
   var PACES = {
-    chill: { sec: 20, mult: 1, label: "Chill", sub: "20s, 1x XP" },
-    normal: { sec: 15, mult: 1.25, label: "Normal", sub: "15s, 1.25x XP" },
-    rush: { sec: 8, mult: 1.6, label: "Rush", sub: "8s, 1.6x XP" }
+    chill: { sec: 20, mult: 1 },
+    normal: { sec: 15, mult: 1.25 },
+    rush: { sec: 8, mult: 1.6 }
   };
   var BADGES = [
     { id: "first", name: "First Steps", desc: "Finish your first round", icon: "check" },
@@ -114,29 +113,27 @@
     try { localStorage.setItem(PKEY, JSON.stringify(prof)); } catch (e) {}
   }
 
-  /* ---------- sound ---------- */
-  var actx = null;
+  /* ---------- sound: real downloaded SFX files ---------- */
   var soundOn = true;
   try { soundOn = localStorage.getItem("vt:quizsound") !== "off"; } catch (e) {}
-  function tone(freq, dur, type, vol, delay) {
+  var SFX = {};
+  function sfxFile(url, vol) {
+    var a = new Audio(url);
+    a.preload = "auto";
+    a.volume = vol;
+    return a;
+  }
+  function playSfx(name) {
     if (!soundOn) return;
+    var a = SFX[name];
+    if (!a) return;
     try {
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-      var t0 = actx.currentTime + (delay || 0);
-      var o = actx.createOscillator(), g = actx.createGain();
-      o.type = type || "sine";
-      o.frequency.setValueAtTime(freq, t0);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(vol || 0.08, t0 + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(actx.destination);
-      o.start(t0); o.stop(t0 + dur + 0.02);
+      a.pause();
+      a.currentTime = 0;
+      var p = a.play();
+      if (p && p.catch) p.catch(function () {});
     } catch (e) {}
   }
-  function sfxCorrect() { tone(660, 0.12, "triangle", 0.07, 0); tone(990, 0.16, "triangle", 0.06, 0.08); }
-  function sfxWrong() { tone(190, 0.2, "sawtooth", 0.05, 0); tone(140, 0.24, "sawtooth", 0.04, 0.1); }
-  function sfxLevel() { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.2, "triangle", 0.06, i * 0.09); }); }
-  function sfxClick() { tone(420, 0.05, "square", 0.03, 0); }
 
   /* ---------- quiz state ---------- */
   var quiz = {
@@ -149,7 +146,7 @@
     preloaded: {}, dailyBonus: 0
   };
 
-  /* ---------- rendering: profile / lobby ---------- */
+  /* ---------- profile / lobby rendering ---------- */
   function renderProfile() {
     var li = levelInfo(prof.xp);
     var rank = rankOf(li.level);
@@ -157,24 +154,11 @@
     var bestRound = Math.max(prof.best.character || 0, prof.best.series || 0, prof.best.mixed || 0);
     var set = function (id, text) { var el = $(id); if (el) el.textContent = text; };
     set("qpLevel", li.level);
-    set("qpRank", rank);
-    set("qpXpText", li.into + " / " + li.need + " XP");
-    set("qpBest", bestRound + "/10");
-    set("qpAcc", acc + "%");
-    set("qpStreak", prof.bestStreak);
+    set("qpRank", rank + " · " + li.into + "/" + li.need + " XP");
+    set("qpStats", "Best " + bestRound + "/10 · " + acc + "% · Streak " + prof.bestStreak);
     var bar = $("qpBar");
     if (bar) bar.style.width = clamp(li.into / li.need * 100, 0, 100) + "%";
-    var crumb = $("quizCount");
-    if (crumb) crumb.textContent = "Level " + li.level + " \u00b7 " + rank;
 
-    var owned = Object.keys(prof.badges).length;
-    var badgesEl = $("qpBadges");
-    if (badgesEl) {
-      badgesEl.innerHTML = BADGES.slice(0, 8).map(function (b) {
-        var on = !!prof.badges[b.id];
-        return '<span class="qp-badge' + (on ? "" : " locked") + '" title="' + esc(b.name) + ': ' + esc(b.desc) + '">' + iconSvg(b.icon) + "</span>";
-      }).join("");
-    }
     var grid = $("quizBadgeGrid");
     if (grid) {
       grid.innerHTML = BADGES.map(function (b) {
@@ -182,33 +166,13 @@
         return '<span class="quiz-badge' + (on ? " on" : "") + '" title="' + esc(b.name) + ': ' + esc(b.desc) + '">' + iconSvg(b.icon) + "</span>";
       }).join("");
     }
-    var list = $("quizBadgeList");
-    if (list) {
-      list.innerHTML = BADGES.map(function (b) {
-        var on = !!prof.badges[b.id];
-        return '<div class="quiz-badge-row' + (on ? " on" : "") + '"><span class="quiz-badge' + (on ? " on" : "") + '">' + iconSvg(b.icon) + '</span><span><b>' + esc(b.name) + "</b>" + esc(on ? "Unlocked" : b.desc) + "</span></div>";
-      }).join("");
-    }
-    var daily = $("quizDailyStreak");
-    if (daily) daily.textContent = prof.daily.streak + (prof.daily.streak === 1 ? " day" : " days");
-    var note = $("quizDailyNote");
-    if (note) {
-      note.textContent = prof.daily.claim === todayKey()
-        ? "Bonus collected today. Come back tomorrow."
-        : (prof.daily.last === todayKey() ? "Round started today. Finish it to claim the bonus." : "Play a round today to start or keep your streak.");
-    }
-    var rankList = $("quizRankLadder");
-    if (rankList) {
-      rankList.innerHTML = RANKS.map(function (r) {
-        var state = li.level >= r.at ? " on" : "";
-        var cur = rank === r.name ? " cur" : "";
-        return '<div class="quiz-rank' + state + cur + '"><span>' + esc(r.name) + "</span><small>Lv " + r.at + "+</small></div>";
-      }).join("");
-    }
+    set("quizDailyStreak", prof.daily.streak + (prof.daily.streak === 1 ? " day" : " days"));
+    set("quizDailySub", prof.daily.claim === todayKey() ? "Bonus claimed" : "Finish a round daily for bonus XP");
+
     document.querySelectorAll("[data-best]").forEach(function (el) {
       var k = el.getAttribute("data-best");
       var n = prof.best[k] || 0;
-      el.textContent = n ? "Best " + n + "/10" : "No rounds yet";
+      el.textContent = n ? "Best " + n + "/10" : "";
     });
     document.querySelectorAll("[data-quiz-mode]").forEach(function (b) {
       b.classList.toggle("active", b.getAttribute("data-quiz-mode") === quiz.mode);
@@ -238,7 +202,7 @@
       return list.map(function (m) {
         return {
           id: m.id, name: titleOf(m), img: m.coverImage.extraLarge || m.coverImage.large,
-          hint: [m.format ? String(m.format).replace(/_/g, " ") : "", m.seasonYear || "", (m.genres || []).slice(0, 2).join(" / ")].filter(Boolean).join(" \u00b7 ")
+          hint: [m.format ? String(m.format).replace(/_/g, " ") : "", m.seasonYear || "", (m.genres || []).slice(0, 2).join(" / ")].filter(Boolean).join(" · ")
         };
       });
     }
@@ -250,7 +214,7 @@
       try { nm = VT.charName({ name: c.name, media: c.media }); } catch (e) { nm = c.name.userPreferred || c.name.full || ""; }
       return {
         id: c.id, name: nm || "Unknown", img: c.image.large,
-        hint: med ? ("From " + (med.title.english || med.title.romaji || "")) : ""
+        hint: med ? (med.title.english || med.title.romaji || "") : ""
       };
     }).filter(function (x) { return x.name && x.name !== "Unknown"; });
   }
@@ -304,35 +268,6 @@
     spare.forEach(function (x) { preload(x.img); });
   }
 
-  /* ---------- visual effects ---------- */
-  function burst(n) {
-    var stage = document.querySelector(".quiz-stage");
-    if (!stage) return;
-    var box = document.createElement("div");
-    box.className = "quiz-confetti";
-    var colors = ["#ffd700", "#4ade80", "#38bdf8", "#f472b6", "#fb923c", "#ffffff"];
-    for (var i = 0; i < n; i++) {
-      var s = document.createElement("span");
-      s.style.left = (8 + Math.random() * 84) + "%";
-      s.style.background = colors[i % colors.length];
-      s.style.setProperty("--dx", (Math.random() * 160 - 80) + "px");
-      s.style.setProperty("--rot", (Math.random() * 720 - 360) + "deg");
-      s.style.animationDuration = (0.9 + Math.random() * 0.8) + "s";
-      s.style.animationDelay = (Math.random() * 0.18) + "s";
-      box.appendChild(s);
-    }
-    stage.appendChild(box);
-    setTimeout(function () { box.remove(); }, 2200);
-  }
-  function floatXp(n) {
-    var el = $("quizFloat");
-    if (!el) return;
-    el.textContent = "+" + n + " XP";
-    el.classList.remove("go");
-    void el.offsetWidth;
-    el.classList.add("go");
-  }
-
   /* ---------- round flow ---------- */
   function showLobby() {
     quiz.gen++;
@@ -369,8 +304,6 @@
     if (start) start.hidden = true;
     if (game) game.hidden = false;
     if (end) end.hidden = true;
-    var stage = document.querySelector(".quiz-stage");
-    if (stage) stage.classList.remove("is-end");
     buildDots();
     updateHud();
     loadQuestion();
@@ -398,20 +331,14 @@
   }
   function updateHud() {
     var set = function (id, v) { var el = $(id); if (el) el.textContent = v; };
-    set("quizMetaQ", "Question " + Math.min(quiz.q + 1, quiz.total) + " of " + quiz.total);
+    set("quizMetaQ", (quiz.q + 1) + "/" + quiz.total);
     set("quizScore", quiz.roundXp);
     set("quizStreak", quiz.streak);
-    var chip = document.querySelector(".quiz-chip.streak");
-    if (chip) chip.classList.toggle("hot", quiz.streak >= 2);
     updateDots();
   }
   function renderArt(wrap, target) {
     wrap.className = "quiz-art";
     wrap.innerHTML = "";
-    var bg = document.createElement("div");
-    bg.className = "quiz-art-bg";
-    try { bg.style.backgroundImage = 'url("' + String(target.img).replace(/"/g, "%22") + '")'; } catch (e) {}
-    wrap.appendChild(bg);
     var fb = document.createElement("span");
     fb.className = "letter-fallback";
     fb.textContent = String(target.name).charAt(0).toUpperCase();
@@ -442,10 +369,10 @@
     wrap.className = "quiz-art";
     wrap.innerHTML = '<span class="letter-fallback">?</span>';
     opts.innerHTML = "";
-    feedback("Loading question...", "");
+    feedback("Loading...", "");
     if (next) next.hidden = true;
     if (hintText) hintText.textContent = "";
-    if (hintBtn) { hintBtn.hidden = true; hintBtn.disabled = false; hintBtn.textContent = "Hint (-35%)"; }
+    if (hintBtn) { hintBtn.hidden = true; hintBtn.disabled = false; hintBtn.textContent = "Hint"; }
     updateHud();
     try {
       var target = await pickTarget(qmode);
@@ -466,7 +393,7 @@
       quiz.current = { target: target, options: options, qmode: qmode };
       renderArt(wrap, target);
       var qel = $("quizQ");
-      if (qel) qel.textContent = qmode === "character" ? "Who is this character?" : "Which anime is this?";
+      if (qel) qel.textContent = qmode === "character" ? "Who is this?" : "Which anime?";
       opts.innerHTML = options.map(function (o, i) {
         return '<button type="button" class="quiz-opt" data-opt="' + i + '"><span class="quiz-key">' + (i + 1) + "</span><span>" + esc(o.label) + "</span></button>";
       }).join("");
@@ -486,8 +413,8 @@
     } catch (e) {
       quiz.loading = false;
       quiz.locked = true;
-      feedback("Could not load a question. Check your connection and try again.", "no");
-      if (next) { next.hidden = false; next.textContent = "Try again"; }
+      feedback("Could not load. Try again.", "no");
+      if (next) { next.hidden = false; next.textContent = "Retry"; }
       if (hintBtn) hintBtn.hidden = true;
     }
   }
@@ -540,12 +467,10 @@
       quiz.score++;
       quiz.roundXp += gained;
       if (quiz.timeTotal - quiz.timeLeft < 2.5) quiz.fastCorrect++;
-      sfxCorrect();
-      floatXp(gained);
-      burst(quiz.streak >= 3 ? 22 : 12);
+      playSfx("correct");
     } else {
       quiz.streak = 0;
-      sfxWrong();
+      playSfx("wrong");
     }
     quiz.results[quiz.q] = {
       ok: correct, timedOut: !!timedOut, answer: answerText,
@@ -561,15 +486,13 @@
         else if (i === sel) b.classList.add("wrong");
       });
     }
-    var art = $("quizImgWrap");
-    if (art) art.classList.add(correct ? "correct-ring" : "wrong-ring");
     if (timedOut) feedback("Time up. It was " + answerText + ".", "no");
-    else if (correct) feedback("Correct. " + (quiz.streak >= 2 ? quiz.streak + " in a row. " : "") + "+" + gained + " XP", "ok");
-    else feedback("Not quite. It was " + answerText + ".", "no");
+    else if (correct) feedback("Correct. +" + gained + " XP", "ok");
+    else feedback("It was " + answerText + ".", "no");
     var next = $("quizNext");
     if (next) {
       next.hidden = false;
-      next.textContent = quiz.q + 1 >= quiz.total ? "See results" : "Next question";
+      next.textContent = quiz.q + 1 >= quiz.total ? "Results" : "Next";
       setTimeout(function () { try { next.focus({ preventScroll: true }); } catch (e) {} }, 30);
     }
     updateHud();
@@ -634,66 +557,57 @@
 
     var levelAfter = levelInfo(prof.xp);
     var grade = correct >= 10 ? "S+" : correct >= 9 ? "S" : correct >= 8 ? "A" : correct >= 6 ? "B" : correct >= 4 ? "C" : "D";
-    var headline = correct >= 10 ? "Flawless round." : correct >= 8 ? "Sharp eye." : correct >= 6 ? "Solid run." : correct >= 4 ? "Getting there." : "Rough one. Run it back.";
 
     var game = $("quizGame"), end = $("quizEnd");
     if (game) game.hidden = true;
     if (end) end.hidden = false;
-    var stage = document.querySelector(".quiz-stage");
-    if (stage) stage.classList.add("is-end");
 
     var set = function (id, v) { var el = $(id); if (el) el.textContent = v; };
-    set("quizGrade", grade);
-    set("quizFinal", headline + " You got " + correct + " of " + total + ".");
-    set("quizEndSub", "Accuracy " + accuracy + "% \u00b7 Longest streak " + quiz.bestStreak);
-    set("quizEndCorrect", correct + "/" + total);
-    set("quizEndAcc", accuracy + "%");
-    set("quizEndStreak", quiz.bestStreak);
-    set("quizEndBest", (prof.best[quiz.mode] || 0) + "/10");
+    var gradeEl = $("quizGrade");
+    if (gradeEl) {
+      gradeEl.textContent = grade;
+      gradeEl.className = "quiz-grade" + (correct >= 8 ? "" : correct >= 6 ? " g-a" : correct >= 4 ? " g-b" : " g-c");
+    }
+    set("quizFinal", correct + " of " + total);
+    set("quizEndSub", accuracy + "% correct · streak " + quiz.bestStreak + " · best " + (prof.best[quiz.mode] || 0) + "/10");
     set("quizXpGain", "+" + xpGain + " XP");
-    set("quizXpBarText", levelAfter.into + " / " + levelAfter.need + " XP");
-    set("quizLevelNow", "Level " + levelAfter.level + " \u00b7 " + rankOf(levelAfter.level));
+    set("quizLevelNow", "Lv " + levelAfter.level + " " + rankOf(levelAfter.level) + " · " + levelAfter.into + "/" + levelAfter.need + " XP");
 
     var xpbar = $("quizXpBar");
-    var beforePct = levelBefore === levelAfter.level ? clamp((levelInfo(prof.xp - xpGain).into) / levelAfter.need * 100, 0, 100) : 0;
     if (xpbar) {
+      var beforeInto = levelInfo(Math.max(0, prof.xp - xpGain));
+      var beforePct = levelBefore === levelAfter.level ? clamp(beforeInto.into / levelAfter.need * 100, 0, 100) : 0;
       xpbar.style.width = beforePct + "%";
-      setTimeout(function () { xpbar.style.width = clamp(levelAfter.into / levelAfter.need * 100, 0, 100) + "%"; }, 120);
+      setTimeout(function () { xpbar.style.width = clamp(levelAfter.into / levelAfter.need * 100, 0, 100) + "%"; }, 100);
     }
     var up = $("quizLevelUp");
     if (up) up.hidden = levelAfter.level <= levelBefore;
-    if (levelAfter.level > levelBefore) setTimeout(sfxLevel, 350);
+    if (levelAfter.level > levelBefore) playSfx("win");
+    else if (correct >= 8) playSfx("correct");
 
     var unlocked = $("quizUnlocked");
     if (unlocked) {
-      unlocked.innerHTML = newBadges.map(function (b, i) {
-        return '<span class="ub" style="animation-delay:' + (i * 0.07) + 's">' + iconSvg(b.icon) + esc(b.name) + "</span>";
+      unlocked.innerHTML = newBadges.map(function (b) {
+        return '<span class="ub">' + iconSvg(b.icon) + esc(b.name) + "</span>";
       }).join("");
       unlocked.hidden = !newBadges.length;
-    }
-    var review = $("quizReview");
-    if (review) {
-      review.innerHTML = quiz.results.map(function (r, i) {
-        return '<span class="quiz-rv ' + (r && r.ok ? "ok" : "no") + '">Q' + (i + 1) + (r && r.ok ? " correct" : " missed") + "</span>";
-      }).join("");
     }
     var missed = $("quizMissed");
     if (missed) {
       var rows = quiz.results.map(function (r, i) {
         if (!r || r.ok) return "";
-        return '<div>Q' + (i + 1) + ": <b>" + esc(r.answer) + "</b>" + (r.timedOut ? " (ran out of time)" : r.picked ? " (you picked " + esc(r.picked) + ")" : "") + "</div>";
+        return "<div>Q" + (i + 1) + ": <b>" + esc(r.answer) + "</b>" + (r.timedOut ? " (timeout)" : r.picked ? " (you: " + esc(r.picked) + ")" : "") + "</div>";
       }).filter(Boolean);
-      missed.innerHTML = rows.length ? "<strong>Review</strong>" + rows.join("") : "";
+      missed.innerHTML = rows.length ? "<strong>Missed</strong>" + rows.join("") : "";
       missed.hidden = !rows.length;
     }
-    if (correct >= 8) burst(correct === total ? 44 : 24);
     renderProfile();
   }
 
   /* ---------- share ---------- */
   function shareResult() {
     var level = levelInfo(prof.xp);
-    var text = "VerseTube Anime Quiz \u00b7 " + quiz.score + "/" + quiz.total + " in " + PACES[quiz.pace].label + " \u00b7 Level " + level.level + " " + rankOf(level.level) + " \u00b7 versetube.me/quiz";
+    var text = "VerseTube Anime Quiz · " + quiz.score + "/" + quiz.total + " · Lv " + level.level + " " + rankOf(level.level) + " · versetube.me/quiz";
     function done() { try { VT.toast("Result copied to clipboard"); } catch (e) {} }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(function () { window.prompt("Copy your result", text); });
@@ -704,11 +618,10 @@
 
   /* ---------- wiring ---------- */
   function setMode(mode) {
-    if (!PACES[quiz.pace]) quiz.pace = "normal";
     quiz.mode = mode;
     prof.mode = mode;
     saveProfile();
-    sfxClick();
+    playSfx("click");
     renderProfile();
   }
   function setPace(pace) {
@@ -716,20 +629,26 @@
     quiz.pace = pace;
     prof.pace = pace;
     saveProfile();
-    sfxClick();
+    playSfx("click");
     renderProfile();
   }
   function toggleSound() {
     soundOn = !soundOn;
     try { localStorage.setItem("vt:quizsound", soundOn ? "on" : "off"); } catch (e) {}
     renderProfile();
-    if (soundOn) sfxClick();
+    if (soundOn) playSfx("click");
   }
 
   document.addEventListener("DOMContentLoaded", function () {
     if (typeof VT === "undefined") return;
-    var stage = $("quizStage") || $("toolQuiz");
+    var stage = $("quizStage");
     if (!stage) return;
+    SFX = {
+      correct: sfxFile("/assets/sfx/quiz-correct.mp3", 0.7),
+      wrong: sfxFile("/assets/sfx/quiz-wrong.mp3", 0.6),
+      click: sfxFile("/assets/sfx/quiz-click.mp3", 0.5),
+      win: sfxFile("/assets/sfx/quiz-win.mp3", 0.7)
+    };
     quiz.mode = prof.mode;
     quiz.pace = prof.pace;
     renderProfile();
@@ -747,9 +666,9 @@
       b.addEventListener("click", toggleSound);
     });
     var startBtn = $("quizStartBtn");
-    if (startBtn) startBtn.addEventListener("click", startRound);
+    if (startBtn) startBtn.addEventListener("click", function () { playSfx("click"); startRound(); });
     var again = $("quizAgainBtn");
-    if (again) again.addEventListener("click", startRound);
+    if (again) again.addEventListener("click", function () { playSfx("click"); startRound(); });
     var change = $("quizChangeMode");
     if (change) change.addEventListener("click", showLobby);
     var share = $("quizShareBtn");
@@ -769,8 +688,7 @@
       quiz.hintUsed = true;
       quiz.hintUsedAny = true;
       hint.disabled = true;
-      hint.textContent = "Hint used";
-      sfxClick();
+      playSfx("click");
     });
     document.addEventListener("keydown", function (e) {
       if (!quiz.active) return;
@@ -788,11 +706,7 @@
     });
     document.addEventListener("visibilitychange", function () {
       if (!quiz.active) return;
-      if (document.hidden) {
-        quiz.paused = true;
-      } else {
-        quiz.paused = false;
-      }
+      quiz.paused = document.hidden;
     });
   });
 })();
