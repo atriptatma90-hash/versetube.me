@@ -275,18 +275,25 @@ var VT = (function () {
   /* Progressive art: the letter fallback stays visible until the live
      image actually loads (Fandom's CDN 403s hotlinks that send a
      Referer, so images load with no-referrer; failures keep the letter).
-     NOTE: never set im.loading="lazy" here — a detached lazy Image never
-     loads (no layout box to observe), so the letter never gets replaced. */
+     The img is appended immediately (opacity 0 until .on) so the browser
+     can lazy-load it only near the viewport instead of eagerly fetching
+     every offscreen card image. A detached lazy Image would never load,
+     which is why append must happen before src is set. */
   function setArt(container, url, alt) {
     if (!container || !url) return;
     var im = new Image();
     im.alt = alt || "";
     im.className = "vt-img";
+    im.decoding = "async";
+    var urgent = !!(container.closest && (container.closest("#detailArt") || container.closest(".quiz-imgwrap")));
+    try { im.loading = urgent ? "eager" : "lazy"; } catch (e) {}
+    try { im.fetchPriority = urgent ? "high" : "low"; } catch (e) {}
     try { im.referrerPolicy = "no-referrer"; } catch (e) {}
     im.addEventListener("load", function () {
-      container.appendChild(im);
       requestAnimationFrame(function () { requestAnimationFrame(function () { im.classList.add("on"); }); });
     });
+    im.addEventListener("error", function () { im.remove(); });
+    container.appendChild(im);
     im.src = url;
   }
 

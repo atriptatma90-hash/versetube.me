@@ -483,6 +483,21 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     if (typeof VT === "undefined") return;
+    /* Land on the requested tool section when arriving via /#toolQuiz etc.
+       Native fragment scrolling is unreliable here (smooth behavior plus
+       the spotlight hero resizing after load), so jump instantly. */
+    try {
+      var hid = location.hash;
+      if (hid === "#toolWatch" || hid === "#toolSequel" || hid === "#toolQuiz") {
+        var ht = document.querySelector(hid);
+        if (ht) {
+          setTimeout(function () {
+            try { ht.scrollIntoView({ behavior: "instant", block: "start" }); }
+            catch (e) { ht.scrollIntoView(); }
+          }, 120);
+        }
+      }
+    } catch (e) {}
     /* Watch Order */
     attachSearch($("woSearch"), $("woDrop"), function (m) {
       var inp = $("woSearch");

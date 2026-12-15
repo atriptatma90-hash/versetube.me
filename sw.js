@@ -1,6 +1,6 @@
 /* VerseTube service worker: offline app shell + runtime image caching.
    Bump CACHE under every release together with the ?v= asset version. */
-var CACHE = "vt-v44";
+var CACHE = "vt-v45";
 var PRECACHE = [
   "/",
   "/index.html",
@@ -25,25 +25,24 @@ var PRECACHE = [
   "/videos.html",
   "/wallpapers.html",
   "/logo.png",
-  "/assets/css/verse.css?v=44",
-  "/assets/js/site.js?v=44",
-  "/assets/js/data.js?v=44",
-  "/assets/js/videos.js?v=44",
-  "/assets/js/videos-page.js?v=44",
-  "/assets/js/facts.js?v=44",
-  "/assets/js/home.js?v=44",
-  "/assets/js/tools.js?v=44",
-  "/assets/js/anime.js?v=44",
-  "/assets/js/characters.js?v=44",
-  "/assets/js/stories.js?v=44",
-  "/assets/js/news.js?v=44",
-  "/assets/js/big3.js?v=44",
-  "/assets/js/settings.js?v=44",
-  "/assets/js/help.js?v=44",
-  "/assets/js/profile.js?v=44",
-  "/assets/js/auth.js?v=44",
-  "/assets/js/firebase-config.js?v=44",
-  "/assets/js/wallpapers.js?v=44",
+  "/assets/js/site.js?v=45",
+  "/assets/js/data.js?v=45",
+  "/assets/js/videos.js?v=45",
+  "/assets/js/videos-page.js?v=45",
+  "/assets/js/facts.js?v=45",
+  "/assets/js/home.js?v=45",
+  "/assets/js/tools.js?v=45",
+  "/assets/js/anime.js?v=45",
+  "/assets/js/characters.js?v=45",
+  "/assets/js/stories.js?v=45",
+  "/assets/js/news.js?v=45",
+  "/assets/js/big3.js?v=45",
+  "/assets/js/settings.js?v=45",
+  "/assets/js/help.js?v=45",
+  "/assets/js/profile.js?v=45",
+  "/assets/js/auth.js?v=45",
+  "/assets/js/firebase-config.js?v=45",
+  "/assets/js/wallpapers.js?v=45",
   "/assets/img/big3/fx-lightning.png",
   "/assets/img/big3/fx-spiral.png",
   "/assets/img/big3/fx-crescent.png"
@@ -58,8 +57,7 @@ var CRITICAL = [
   "/",
   "/index.html",
   "/logo.png",
-  "/assets/css/verse.css?v=44",
-  "/assets/js/site.js?v=44"
+  "/assets/js/site.js?v=45"
 ];
 self.addEventListener("install", function (e) {
   e.waitUntil(

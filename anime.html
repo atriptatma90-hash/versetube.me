@@ -19,15 +19,18 @@
 <meta name="twitter:description" content="Browse every anime: trending and popular series with live scores, episodes, genres and synopses.">
 <meta name="twitter:image" content="https://versetube.me/logo.png">
 <link rel="icon" type="image/png" href="/favicon.png">
-<link rel="stylesheet" href="/assets/css/verse.css?v=44"><style>body{opacity:0}</style><noscript><style>body{opacity:1 !important}</style></noscript>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&amp;family=Permanent+Marker&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&amp;family=Permanent+Marker&amp;display=swap"></noscript><style>body{opacity:0}</style><noscript><style>body{opacity:1 !important}</style></noscript>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://versetube.me/"},{"@type":"ListItem","position":2,"name":"Anime Database","item":"https://versetube.me/anime"}]}</script>
-<script src="/assets/js/videos.js?v=44" defer></script>
-<script src="/assets/js/data.js?v=44" defer></script>
-<script src="/assets/js/firebase-config.js?v=44" defer></script>
-<script src="/assets/js/auth.js?v=44" defer></script>
-<script src="/assets/js/site.js?v=44" defer></script>
-<script src="/assets/js/facts.js?v=44" defer></script>
-<script src="/assets/js/anime.js?v=44" defer></script>
+<script src="/assets/js/videos.js?v=45" defer></script>
+<script src="/assets/js/data.js?v=45" defer></script>
+<script src="/assets/js/firebase-config.js?v=45" defer></script>
+<script src="/assets/js/auth.js?v=45" defer></script>
+<script src="/assets/js/site.js?v=45" defer></script>
+<script src="/assets/js/facts.js?v=45" defer></script>
+<script src="/assets/js/anime.js?v=45" defer></script>
 <link rel="preconnect" href="https://graphql.anilist.co">
 <link rel="preconnect" href="https://vt-proxy-xi.vercel.app">
 <link rel="preconnect" href="https://i.ytimg.com">
@@ -40,7 +43,8 @@
    sticky icon sidebar + workspace topbar, theme tokens, panels, cards,
    filter tabs, layout switch, tabbed detail dialog, toast. */
 @charset "UTF-8";
-@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:ital,wght@1,800&family=Bangers&family=Bebas+Neue&family=Cinzel+Decorative:wght@700;900&family=Luckiest+Guy&family=Montserrat:ital,wght@1,900&family=Permanent+Marker&family=Pirata+One&family=UnifrakturMaguntia&display=swap');
+/* Display fonts load from HTML <link> tags: brand fonts everywhere,
+   spotlight fonts only on the homepage. No @import chain. */
 :root{
   --bg:#0f0e14;--surface:#1a1626;--soft:#241d33;--hover:#2e2540;
   --text:#f5f1ff;--muted:#b3a8c9;--faint:#9a8fb2;
@@ -1236,7 +1240,10 @@ body.over-hero .vt-settings-btn{background:#00000045;border-color:#ffffff38;back
 .about-sources li{color:var(--muted)}
 /* ---- homepage franchise tools ---- */
 .tools-wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
-.tool-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;min-width:0;box-shadow:var(--shadow)}
+.tool-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;min-width:0;box-shadow:var(--shadow);scroll-margin-top:96px}
+.tools-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tools-quick a{display:inline-flex;align-items:center;min-height:36px;padding:7px 12px;border-radius:99px;border:1px solid var(--border);background:var(--soft);color:var(--text);font-size:13px;font-weight:700;text-decoration:none}
+.tools-quick a:hover{border-color:var(--accent);color:var(--accent)}
 .tool-card h3{margin:0 0 4px;font-size:20px}
 .tool-lead{color:var(--muted);font-size:13.5px;line-height:1.55;margin:0 0 14px}
 .tool-search-wrap{position:relative}
@@ -1393,6 +1400,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <nav class="navigation navigation-util" aria-label="Utility">
 <button type="button" class="nav-button side-util" data-action="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>Live chat</button>
 <button type="button" class="nav-button side-util" data-action="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>About</button>
+<a class="nav-button side-util" href="/#toolQuiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg>Anime Quiz</a>
 <a class="nav-button" data-page="profile" href="/profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.2 4-4.8 7.5-4.8s6.3 1.6 7.5 4.8"/></svg>Profile</a>
 <a class="nav-button" data-page="settings" href="/settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</a>
 <a class="nav-button" data-page="help" href="/help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.2 9.2A2.9 2.9 0 1 1 12 12.4v1"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>Help</a>
