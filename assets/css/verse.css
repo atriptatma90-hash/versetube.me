@@ -853,6 +853,12 @@ html,body{overflow-x:clip}
   .mobile-pill-nav .nav-button{font-size:8px;letter-spacing:0}
   body .intro.has-spot,body.re-mode .intro.has-spot{min-height:68vh}
 }
+@media(max-width:620px){
+  /* 9 tabs do not fit as labels at phone widths: icons only, text stays
+     available to screen readers and in the drawer sidebar. */
+  .mobile-pill-nav .nav-button{font-size:0;gap:0}
+  .mobile-pill-nav .nav-button svg{width:23px;height:23px}
+}
 /* ---- background music (Pixabay royalty-free, human-created) ---- */
 .bgm-cluster{position:relative;display:inline-flex;align-items:center;gap:2px;flex:none}
 .bgm-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--soft);color:var(--muted);display:grid;place-items:center;cursor:pointer;flex:none}
@@ -1198,7 +1204,8 @@ body.over-hero .vt-settings-btn{background:#00000045;border-color:#ffffff38;back
 .about-sources{margin-top:8px}
 .about-sources li{color:var(--muted)}
 /* ---- homepage franchise tools ---- */
-.tools-wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.tools-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;align-items:start}
+.quiz-page{max-width:780px;margin:0 auto}
 .tool-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;min-width:0;box-shadow:var(--shadow);scroll-margin-top:96px}
 .tools-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .tools-quick a{display:inline-flex;align-items:center;min-height:36px;padding:7px 12px;border-radius:99px;border:1px solid var(--border);background:var(--soft);color:var(--text);font-size:13px;font-weight:700;text-decoration:none}
@@ -1238,10 +1245,11 @@ body.over-hero .vt-settings-btn{background:#00000045;border-color:#ffffff38;back
 .seq-chip button{border:0;background:#ffffff1c;color:var(--text);width:20px;height:20px;border-radius:50%;cursor:pointer;line-height:1;padding:0}
 .seq-actions{display:flex;gap:6px;flex:none}
 .seq-actions .button{padding:6px 10px;font-size:12px}
-.quiz-imgwrap{position:relative;height:224px;border-radius:14px;overflow:hidden;background:var(--soft);border:1px solid var(--border)}
+.quiz-imgwrap{position:relative;width:min(400px,100%);aspect-ratio:4/5;max-height:400px;margin:0 auto;border-radius:16px;overflow:hidden;background:var(--soft);border:1px solid var(--border)}
 .quiz-imgwrap .letter-fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:0;color:transparent}
-.quiz-imgwrap img.vt-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%}
-.quiz-imgwrap.series img.vt-img{transform:scale(1.5);object-position:center 8%}
+.quiz-imgwrap img.vt-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.quiz-imgwrap.series img.vt-img{object-position:center 18%}
+.quiz-imgwrap img.vt-img.on{transform:none}
 .quiz-meta{display:flex;align-items:center;gap:10px;margin:12px 0 4px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
 .quiz-timerbar{flex:1;height:7px;border-radius:99px;background:#ffffff14;overflow:hidden;min-width:80px}
 .quiz-timerbar i{display:block;height:100%;background:var(--accent);width:100%}
@@ -1260,7 +1268,8 @@ body.over-hero .vt-settings-btn{background:#00000045;border-color:#ffffff38;back
   .vt-settings-btn{width:40px;height:40px}
   .quiz-opts{grid-template-columns:1fr}
   .tool-card{padding:16px}
-  .quiz-imgwrap{height:190px}
+  .quiz-imgwrap{width:min(290px,100%);max-height:270px}
+  .quiz-opt{min-height:48px}
 }
 .snowflake-btn.spin{animation:snowSpin .5s ease}
 @keyframes snowSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}

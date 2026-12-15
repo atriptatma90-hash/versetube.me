@@ -298,7 +298,19 @@
   /* ---------- Anime Quiz ---------- */
   var QUIZ_SERIES_Q = "query ($p: Int) { Page(page: $p, perPage: 40) { media(type: ANIME, sort: POPULARITY_DESC) { " + REL_FIELDS + " genres } } }";
   var QUIZ_CHAR_Q = "query ($p: Int) { Page(page: $p, perPage: 40) { characters(sort: FAVOURITES_DESC) { id name { full userPreferred } image { large } media(perPage: 1, type: ANIME) { nodes { title { english romaji } } } } } }";
-  var quiz = { mode: "character", score: 0, streak: 0, bestStreak: 0, q: 0, total: 10, current: null, locked: true, timer: null, timeLeft: 15, pool: [], used: {}, loading: false };
+  var quiz = { mode: "character", score: 0, streak: 0, bestStreak: 0, q: 0, total: 10, current: null, locked: true, timer: null, timeLeft: 15, pool: [], used: {}, loading: false, gen: 0 };
+  function preloadQuizImg(url) {
+    return new Promise(function (resolve) {
+      var im = new Image(), done = false;
+      function fin(ok) { if (done) return; done = true; resolve(ok); }
+      im.onload = function () { fin(true); };
+      im.onerror = function () { fin(false); };
+      im.decoding = "async";
+      try { im.referrerPolicy = "no-referrer"; } catch (e) {}
+      im.src = url;
+      setTimeout(function () { fin(!!(im.complete && im.naturalWidth > 0)); }, 8000);
+    });
+  }
   function quizBest() {
     try { return JSON.parse(localStorage.getItem("vt:quizbest") || "{}") || {}; } catch (e) { return {}; }
   }
@@ -345,6 +357,7 @@
     quizStopTimer();
     var wrap = $("quizImgWrap"), opts = $("quizOptions"), next = $("quizNext"), hintBtn = $("quizHintBtn"), hintText = $("quizHintText");
     if (!wrap || !opts) { quiz.loading = false; return; }
+    var gen = quiz.gen;
     wrap.className = "quiz-imgwrap" + (quiz.mode === "series" ? " series" : "");
     opts.innerHTML = "";
     quizSetFeedback("Loading question...");
@@ -359,10 +372,21 @@
         tries++;
       }
       if (!quiz.pool.length) throw new Error("empty pool");
-      var remaining = quiz.pool.filter(function (x) { return !quiz.used[x.id]; });
-      if (!remaining.length) { quiz.pool = await fetchQuizPool(quiz.mode); quiz.used = {}; remaining = quiz.pool; }
-      var target = remaining[Math.floor(Math.random() * remaining.length)];
-      quiz.used[target.id] = 1;
+      /* Pick a target whose image actually loads. Options and the timer
+         only start after the picture is on screen, never on a blank box. */
+      var target = null, imgOk = false, guard = 0;
+      while (!imgOk && guard < 8) {
+        if (gen !== quiz.gen) { quiz.loading = false; return; }
+        var remaining = quiz.pool.filter(function (x) { return !quiz.used[x.id]; });
+        if (!remaining.length) { quiz.pool = await fetchQuizPool(quiz.mode); quiz.used = {}; remaining = quiz.pool; }
+        if (!remaining.length) break;
+        target = remaining[Math.floor(Math.random() * remaining.length)];
+        quiz.used[target.id] = 1;
+        guard++;
+        imgOk = await preloadQuizImg(target.img);
+      }
+      if (gen !== quiz.gen) { quiz.loading = false; return; }
+      if (!target || !imgOk) throw new Error("image load failed");
       var seenNames = {}, distractors = [];
       var shuffledPool = shuffle(quiz.pool.filter(function (x) { return x.id !== target.id; }));
       for (var i = 0; i < shuffledPool.length && distractors.length < 3; i++) {
@@ -463,6 +487,7 @@
   }
   function startQuiz() {
     quizStopTimer();
+    quiz.gen++;
     quiz.score = 0; quiz.streak = 0; quiz.bestStreak = 0; quiz.q = 0;
     quiz.pool = []; quiz.used = {}; quiz.current = null; quiz.locked = true;
     var start = $("quizStart"), game = $("quizGame"), end = $("quizEnd");
@@ -473,6 +498,7 @@
   }
   function resetQuizToStart() {
     quizStopTimer();
+    quiz.gen++;
     quiz.locked = true;
     var start = $("quizStart"), game = $("quizGame"), end = $("quizEnd");
     if (start) start.hidden = false;

@@ -1,6 +1,6 @@
 /* VerseTube service worker: offline app shell + runtime image caching.
    Bump CACHE under every release together with the ?v= asset version. */
-var CACHE = "vt-v45";
+var CACHE = "vt-v46";
 var PRECACHE = [
   "/",
   "/index.html",
@@ -14,6 +14,7 @@ var PRECACHE = [
   "/profile",
   "/videos",
   "/wallpapers",
+  "/quiz",
   "/anime.html",
   "/characters.html",
   "/big3.html",
@@ -24,25 +25,27 @@ var PRECACHE = [
   "/profile.html",
   "/videos.html",
   "/wallpapers.html",
+  "/quiz.html",
   "/logo.png",
-  "/assets/js/site.js?v=45",
-  "/assets/js/data.js?v=45",
-  "/assets/js/videos.js?v=45",
-  "/assets/js/videos-page.js?v=45",
-  "/assets/js/facts.js?v=45",
-  "/assets/js/home.js?v=45",
-  "/assets/js/tools.js?v=45",
-  "/assets/js/anime.js?v=45",
-  "/assets/js/characters.js?v=45",
-  "/assets/js/stories.js?v=45",
-  "/assets/js/news.js?v=45",
-  "/assets/js/big3.js?v=45",
-  "/assets/js/settings.js?v=45",
-  "/assets/js/help.js?v=45",
-  "/assets/js/profile.js?v=45",
-  "/assets/js/auth.js?v=45",
-  "/assets/js/firebase-config.js?v=45",
-  "/assets/js/wallpapers.js?v=45",
+  "/assets/js/site.js?v=46",
+  "/assets/js/data.js?v=46",
+  "/assets/js/videos.js?v=46",
+  "/assets/js/videos-page.js?v=46",
+  "/assets/js/facts.js?v=46",
+  "/assets/js/home.js?v=46",
+  "/assets/js/tools.js?v=46",
+  "/assets/js/quiz.js?v=46",
+  "/assets/js/anime.js?v=46",
+  "/assets/js/characters.js?v=46",
+  "/assets/js/stories.js?v=46",
+  "/assets/js/news.js?v=46",
+  "/assets/js/big3.js?v=46",
+  "/assets/js/settings.js?v=46",
+  "/assets/js/help.js?v=46",
+  "/assets/js/profile.js?v=46",
+  "/assets/js/auth.js?v=46",
+  "/assets/js/firebase-config.js?v=46",
+  "/assets/js/wallpapers.js?v=46",
   "/assets/img/big3/fx-lightning.png",
   "/assets/img/big3/fx-spiral.png",
   "/assets/img/big3/fx-crescent.png"
@@ -57,7 +60,7 @@ var CRITICAL = [
   "/",
   "/index.html",
   "/logo.png",
-  "/assets/js/site.js?v=45"
+  "/assets/js/site.js?v=46"
 ];
 self.addEventListener("install", function (e) {
   e.waitUntil(
@@ -155,7 +158,7 @@ self.addEventListener("fetch", function (e) {
       }).catch(function () {
         var candidates = [req, url.pathname, "/index.html"];
         if (url.pathname !== "/" && url.pathname.endsWith("/")) candidates.push(url.pathname.replace(/\/$/, ""));
-        if (!url.pathname.endsWith("/") && !url.pathname.endsWith(".html")) candidates.push(url.pathname + "/");
+        if (!url.pathname.endsWith("/") && !url.pathname.endsWith(".html")) { candidates.push(url.pathname + "/"); candidates.push(url.pathname + ".html"); }
         var chain = Promise.resolve(null);
         candidates.forEach(function (c) {
           chain = chain.then(function (found) {
