@@ -31,14 +31,14 @@
 {"@type":"Organization","@id":"https://versetube.me/#organization","name":"VerseTube","url":"https://versetube.me/","logo":"https://versetube.me/logo.png","sameAs":["https://www.youtube.com/@TheVerseTube","https://www.instagram.com/versetube07/","https://x.com/VerseTube007"]}
 ]}
 </script>
-<script src="/assets/js/videos.js?v=49" defer></script>
-<script src="/assets/js/data.js?v=49" defer></script>
-<script src="/assets/js/firebase-config.js?v=49" defer></script>
-<script src="/assets/js/auth.js?v=49" defer></script>
-<script src="/assets/js/site.js?v=49" defer></script>
-<script src="/assets/js/facts.js?v=49" defer></script>
-<script src="/assets/js/home.js?v=49" defer></script>
-<script src="/assets/js/tools.js?v=49" defer></script>
+<script src="/assets/js/videos.js?v=50" defer></script>
+<script src="/assets/js/data.js?v=50" defer></script>
+<script src="/assets/js/firebase-config.js?v=50" defer></script>
+<script src="/assets/js/auth.js?v=50" defer></script>
+<script src="/assets/js/site.js?v=50" defer></script>
+<script src="/assets/js/facts.js?v=50" defer></script>
+<script src="/assets/js/home.js?v=50" defer></script>
+<script src="/assets/js/tools.js?v=50" defer></script>
 <link rel="preconnect" href="https://graphql.anilist.co">
 <link rel="preconnect" href="https://vt-proxy-xi.vercel.app">
 <link rel="preconnect" href="https://i.ytimg.com">
@@ -1161,6 +1161,13 @@ body:has(.re-chat-panel.open) .chat-ticker.show,body:has(.re-chat-panel.open) .n
   .topbar-actions{gap:6px}
 }
 @media(max-width:1350px){.pill-nav .nav-button{padding:8px 11px}}
+@media(max-width:1500px){
+  .pill-nav{min-width:0}
+  .pill-nav .nav-button{padding:8px 10px}
+  .topbar-actions{gap:8px;flex:none}
+  .yt-link{padding:8px 12px}
+}
+@media(max-width:1650px){.pill-nav .nav-button svg{display:none}}
 @media(max-width:1300px){
   .topbar-actions .vt-about-btn,.bgm-caret{display:none}
 }

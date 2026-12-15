@@ -1112,6 +1112,13 @@ body:has(.re-chat-panel.open) .chat-ticker.show,body:has(.re-chat-panel.open) .n
   .topbar-actions{gap:6px}
 }
 @media(max-width:1350px){.pill-nav .nav-button{padding:8px 11px}}
+@media(max-width:1500px){
+  .pill-nav{min-width:0}
+  .pill-nav .nav-button{padding:8px 10px}
+  .topbar-actions{gap:8px;flex:none}
+  .yt-link{padding:8px 12px}
+}
+@media(max-width:1650px){.pill-nav .nav-button svg{display:none}}
 @media(max-width:1300px){
   .topbar-actions .vt-about-btn,.bgm-caret{display:none}
 }

@@ -132,7 +132,7 @@
       a.currentTime = 0;
       var p = a.play();
       if (p && p.catch) p.catch(function () {});
-      if (name === "wrong") setTimeout(function () { try { a.pause(); } catch (e) {} }, 650);
+      if (name === "wrong") setTimeout(function () { try { a.pause(); } catch (e) {} }, 1250);
     } catch (e) {}
   }
 

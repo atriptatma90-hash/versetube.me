@@ -24,14 +24,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&amp;family=Permanent+Marker&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&amp;family=Permanent+Marker&amp;display=swap"></noscript><style>body{opacity:0}</style><noscript><style>body{opacity:1 !important}</style></noscript>
-<script src="/assets/js/videos.js?v=49" defer></script>
-<script src="/assets/js/data.js?v=49" defer></script>
-<script src="/assets/js/firebase-config.js?v=49" defer></script>
-<script src="/assets/js/auth.js?v=49" defer></script>
-<script src="/assets/js/site.js?v=49" defer></script>
-<script src="/assets/js/facts.js?v=49" defer></script>
-<script src="/assets/js/quiz-game.js?v=49" defer></script>
-<script src="/assets/js/quiz.js?v=49" defer></script>
+<script src="/assets/js/videos.js?v=50" defer></script>
+<script src="/assets/js/data.js?v=50" defer></script>
+<script src="/assets/js/firebase-config.js?v=50" defer></script>
+<script src="/assets/js/auth.js?v=50" defer></script>
+<script src="/assets/js/site.js?v=50" defer></script>
+<script src="/assets/js/facts.js?v=50" defer></script>
+<script src="/assets/js/quiz-game.js?v=50" defer></script>
+<script src="/assets/js/quiz.js?v=50" defer></script>
 <link rel="preconnect" href="https://graphql.anilist.co">
 <link rel="preconnect" href="https://vt-proxy-xi.vercel.app">
 <link rel="preconnect" href="https://i.ytimg.com">
@@ -1154,6 +1154,13 @@ body:has(.re-chat-panel.open) .chat-ticker.show,body:has(.re-chat-panel.open) .n
   .topbar-actions{gap:6px}
 }
 @media(max-width:1350px){.pill-nav .nav-button{padding:8px 11px}}
+@media(max-width:1500px){
+  .pill-nav{min-width:0}
+  .pill-nav .nav-button{padding:8px 10px}
+  .topbar-actions{gap:8px;flex:none}
+  .yt-link{padding:8px 12px}
+}
+@media(max-width:1650px){.pill-nav .nav-button svg{display:none}}
 @media(max-width:1300px){
   .topbar-actions .vt-about-btn,.bgm-caret{display:none}
 }
