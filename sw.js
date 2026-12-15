@@ -1,6 +1,6 @@
 /* VerseTube service worker: offline app shell + runtime image caching.
    Bump CACHE under every release together with the ?v= asset version. */
-var CACHE = "vt-v43";
+var CACHE = "vt-v44";
 var PRECACHE = [
   "/",
   "/index.html",
@@ -25,25 +25,25 @@ var PRECACHE = [
   "/videos.html",
   "/wallpapers.html",
   "/logo.png",
-  "/assets/css/verse.css?v=43",
-  "/assets/js/site.js?v=43",
-  "/assets/js/data.js?v=43",
-  "/assets/js/videos.js?v=43",
-  "/assets/js/videos-page.js?v=43",
-  "/assets/js/facts.js?v=43",
-  "/assets/js/home.js?v=43",
-  "/assets/js/tools.js?v=43",
-  "/assets/js/anime.js?v=43",
-  "/assets/js/characters.js?v=43",
-  "/assets/js/stories.js?v=43",
-  "/assets/js/news.js?v=43",
-  "/assets/js/big3.js?v=43",
-  "/assets/js/settings.js?v=43",
-  "/assets/js/help.js?v=43",
-  "/assets/js/profile.js?v=43",
-  "/assets/js/auth.js?v=43",
-  "/assets/js/firebase-config.js?v=43",
-  "/assets/js/wallpapers.js?v=43",
+  "/assets/css/verse.css?v=44",
+  "/assets/js/site.js?v=44",
+  "/assets/js/data.js?v=44",
+  "/assets/js/videos.js?v=44",
+  "/assets/js/videos-page.js?v=44",
+  "/assets/js/facts.js?v=44",
+  "/assets/js/home.js?v=44",
+  "/assets/js/tools.js?v=44",
+  "/assets/js/anime.js?v=44",
+  "/assets/js/characters.js?v=44",
+  "/assets/js/stories.js?v=44",
+  "/assets/js/news.js?v=44",
+  "/assets/js/big3.js?v=44",
+  "/assets/js/settings.js?v=44",
+  "/assets/js/help.js?v=44",
+  "/assets/js/profile.js?v=44",
+  "/assets/js/auth.js?v=44",
+  "/assets/js/firebase-config.js?v=44",
+  "/assets/js/wallpapers.js?v=44",
   "/assets/img/big3/fx-lightning.png",
   "/assets/img/big3/fx-spiral.png",
   "/assets/img/big3/fx-crescent.png"
@@ -58,8 +58,8 @@ var CRITICAL = [
   "/",
   "/index.html",
   "/logo.png",
-  "/assets/css/verse.css?v=43",
-  "/assets/js/site.js?v=43"
+  "/assets/css/verse.css?v=44",
+  "/assets/js/site.js?v=44"
 ];
 self.addEventListener("install", function (e) {
   e.waitUntil(
@@ -86,8 +86,7 @@ self.addEventListener("message", function (e) {
         var chain = Promise.resolve();
         PRECACHE.forEach(function (u) {
           chain = chain.then(function () {
-            var opts = u.indexOf("/assets/") === 0 ? { ignoreSearch: true } : undefined;
-            return cache.match(u, opts).then(function (hit) {
+            return cache.match(u).then(function (hit) {
               if (!hit) return addWithRetry(cache, u);
               return null;
             });
@@ -114,34 +113,26 @@ function putClone(req, res) {
 }
 
 function assetKey(url) {
-  /* First-party assets are cached by pathname only. Their ?v= query is a
-     cache-buster for HTTP caches, not part of the offline app-shell identity. */
-  return url.origin + url.pathname;
+  /* Key first-party assets by their full versioned URL. Pairing a fresh HTML
+     page with an older ?v= script from cache can hide a release until reload. */
+  return url.origin + url.pathname + url.search;
 }
-function matchAsset(req, url) {
+function matchOldAsset(req, url) {
   return caches.open(CACHE).then(function (cache) {
-    return cache.match(assetKey(url)).then(function (hit) {
+    return cache.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
-      return cache.match(req, { ignoreSearch: true }).then(function (hit2) {
-        if (hit2) return hit2;
-        return cache.keys().then(function (keys) {
-          var found = null;
-          keys.some(function (k) {
-            try {
-              if (new URL(k.url).pathname === url.pathname) { found = k; return true; }
-            } catch (e) {}
-            return false;
-          });
-          return found ? cache.match(found) : undefined;
+      return cache.keys().then(function (keys) {
+        var found = null;
+        keys.some(function (k) {
+          try {
+            if (new URL(k.url).pathname === url.pathname) { found = k; return true; }
+          } catch (e) {}
+          return false;
         });
+        return found ? cache.match(found) : undefined;
       });
     });
   });
-}
-function putAsset(url, res) {
-  var copy = res.clone();
-  caches.open(CACHE).then(function (cache) { cache.put(assetKey(url), copy); }).catch(function () {});
-  return res;
 }
 function htmlHit(candidate) {
   var opts = (typeof candidate === "string") ? { ignoreSearch: true } : undefined;
@@ -157,10 +148,10 @@ self.addEventListener("fetch", function (e) {
   var url;
   try { url = new URL(req.url); } catch (err) { return; }
 
-  /* Page navigations: network first, cached page fallback when offline. */
+  /* Page navigations: network first with HTTP cache bypassed, cached page fallback when offline. */
   if (req.mode === "navigate") {
     e.respondWith(
-      fetch(req).then(function (res) {
+      fetch(req, { cache: "no-store" }).then(function (res) {
         if (res && res.status === 200) putClone(req, res);
         return res;
       }).catch(function () {
@@ -185,15 +176,33 @@ self.addEventListener("fetch", function (e) {
   var isImage = req.destination === "image" ||
     /anilist|ytimg|fandom|dicebear|thetvdb|wikia|nocookie|googleusercontent/.test(url.hostname);
 
-  /* First-party assets and images: cache first, refresh in background. */
-  if (isAsset || isImage) {
-    var firstParty = url.origin === self.location.origin && isAsset;
+  /* First-party assets keyed by exact ?v= URL: cache first, refresh in background.
+     Images and other hosts stay on stale-while-revalidate. */
+  if (isAsset) {
+    var firstParty = url.origin === self.location.origin;
     e.respondWith(
-      (firstParty ? matchAsset(req, url) : caches.match(req)).then(function (hit) {
+      (firstParty ? caches.open(CACHE).then(function (c) { return c.match(assetKey(url)); }) : caches.match(req)).then(function (hit) {
         var net = fetch(req).then(function (res) {
           if (res && (res.status === 200 || res.type === "opaque")) {
-            if (firstParty) putAsset(url, res); else putClone(req, res);
+            if (firstParty) {
+              var copy = res.clone();
+              caches.open(CACHE).then(function (c) { c.put(assetKey(url), copy); }).catch(function () {});
+              return res;
+            }
+            return putClone(req, res);
           }
+          return res;
+        }).catch(function () { return hit || (firstParty ? matchOldAsset(req, url) : undefined); });
+        return hit || net;
+      })
+    );
+    return;
+  }
+  if (isImage) {
+    e.respondWith(
+      caches.match(req).then(function (hit) {
+        var net = fetch(req).then(function (res) {
+          if (res && (res.status === 200 || res.type === "opaque")) putClone(req, res);
           return res;
         }).catch(function () { return hit; });
         return hit || net;
