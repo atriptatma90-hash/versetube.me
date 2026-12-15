@@ -24,13 +24,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&amp;family=Permanent+Marker&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&amp;family=Permanent+Marker&amp;display=swap"></noscript><style>body{opacity:0}</style><noscript><style>body{opacity:1 !important}</style></noscript>
-<script src="/assets/js/videos.js?v=48" defer></script>
-<script src="/assets/js/data.js?v=48" defer></script>
-<script src="/assets/js/firebase-config.js?v=48" defer></script>
-<script src="/assets/js/auth.js?v=48" defer></script>
-<script src="/assets/js/site.js?v=48" defer></script>
-<script src="/assets/js/facts.js?v=48" defer></script>
-<script src="/assets/js/settings.js?v=48" defer></script>
+<script src="/assets/js/videos.js?v=49" defer></script>
+<script src="/assets/js/data.js?v=49" defer></script>
+<script src="/assets/js/firebase-config.js?v=49" defer></script>
+<script src="/assets/js/auth.js?v=49" defer></script>
+<script src="/assets/js/site.js?v=49" defer></script>
+<script src="/assets/js/facts.js?v=49" defer></script>
+<script src="/assets/js/settings.js?v=49" defer></script>
 <link rel="preconnect" href="https://graphql.anilist.co">
 <link rel="preconnect" href="https://vt-proxy-xi.vercel.app">
 <link rel="preconnect" href="https://i.ytimg.com">
@@ -1340,7 +1340,12 @@ body.over-hero .vt-settings-btn{background:#00000045;border-color:#ffffff38;back
 .quiz-timerrow.warn .quiz-timerbar i{background:#ef4444}
 .quiz-timenum{min-width:26px;text-align:right;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--muted)}
 .quiz-timerrow.warn .quiz-timenum{color:#ef4444}
-.quiz-art{position:relative;width:min(248px,60%);aspect-ratio:2/3;max-height:340px;margin:0 auto 14px;border-radius:12px;overflow:hidden;background:#0a0a0c;border:1px solid var(--border)}
+.quiz-gamegrid{display:grid;grid-template-columns:178px minmax(0,1fr);gap:18px;align-items:start}
+.quiz-gamebody{min-width:0}
+.quiz-gamebody .quiz-q{text-align:left}
+.quiz-gamebody .quiz-feedback,.quiz-gamebody .quiz-hinttext{text-align:left}
+.quiz-gamebody .quiz-controls{justify-content:flex-start}
+.quiz-art{position:relative;width:100%;aspect-ratio:2/3;margin:0;border-radius:12px;overflow:hidden;background:#0a0a0c;border:1px solid var(--border)}
 .quiz-art .quiz-art-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;opacity:0;transition:opacity .3s ease}
 .quiz-art .quiz-art-img.on{opacity:1}
 .quiz-art .letter-fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:58px;font-weight:900;color:var(--faint);background:var(--soft)}
@@ -1412,7 +1417,7 @@ body.over-hero .vt-settings-btn{background:#00000045;border-color:#ffffff38;back
   .quiz-pace button{flex:1;padding:7px 4px}
   .quiz-hud{gap:8px;margin-right:34px}
   .quiz-hudstats{gap:8px;font-size:11.5px}
-  .quiz-art{width:min(205px,62%);max-height:262px;margin-bottom:11px}
+  .quiz-gamegrid{grid-template-columns:104px minmax(0,1fr);gap:12px}
   .quiz-q{font-size:15.5px;margin-bottom:9px}
   .quiz-opts{grid-template-columns:1fr;gap:7px}
   .quiz-opt{min-height:45px}

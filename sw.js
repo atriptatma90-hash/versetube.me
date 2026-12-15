@@ -1,6 +1,6 @@
 /* VerseTube service worker: offline app shell + runtime image caching.
    Bump CACHE under every release together with the ?v= asset version. */
-var CACHE = "vt-v48";
+var CACHE = "vt-v49";
 var PRECACHE = [
   "/",
   "/index.html",
@@ -27,30 +27,30 @@ var PRECACHE = [
   "/wallpapers.html",
   "/quiz.html",
   "/logo.png",
-  "/assets/js/site.js?v=48",
-  "/assets/js/data.js?v=48",
-  "/assets/js/videos.js?v=48",
-  "/assets/js/videos-page.js?v=48",
-  "/assets/js/facts.js?v=48",
-  "/assets/js/home.js?v=48",
-  "/assets/js/tools.js?v=48",
-  "/assets/js/quiz.js?v=48",
-  "/assets/js/quiz-game.js?v=48",
+  "/assets/js/site.js?v=49",
+  "/assets/js/data.js?v=49",
+  "/assets/js/videos.js?v=49",
+  "/assets/js/videos-page.js?v=49",
+  "/assets/js/facts.js?v=49",
+  "/assets/js/home.js?v=49",
+  "/assets/js/tools.js?v=49",
+  "/assets/js/quiz.js?v=49",
+  "/assets/js/quiz-game.js?v=49",
   "/assets/sfx/quiz-correct.mp3",
   "/assets/sfx/quiz-wrong.mp3",
   "/assets/sfx/quiz-click.mp3",
   "/assets/sfx/quiz-win.mp3",
-  "/assets/js/anime.js?v=48",
-  "/assets/js/characters.js?v=48",
-  "/assets/js/stories.js?v=48",
-  "/assets/js/news.js?v=48",
-  "/assets/js/big3.js?v=48",
-  "/assets/js/settings.js?v=48",
-  "/assets/js/help.js?v=48",
-  "/assets/js/profile.js?v=48",
-  "/assets/js/auth.js?v=48",
-  "/assets/js/firebase-config.js?v=48",
-  "/assets/js/wallpapers.js?v=48",
+  "/assets/js/anime.js?v=49",
+  "/assets/js/characters.js?v=49",
+  "/assets/js/stories.js?v=49",
+  "/assets/js/news.js?v=49",
+  "/assets/js/big3.js?v=49",
+  "/assets/js/settings.js?v=49",
+  "/assets/js/help.js?v=49",
+  "/assets/js/profile.js?v=49",
+  "/assets/js/auth.js?v=49",
+  "/assets/js/firebase-config.js?v=49",
+  "/assets/js/wallpapers.js?v=49",
   "/assets/img/big3/fx-lightning.png",
   "/assets/img/big3/fx-spiral.png",
   "/assets/img/big3/fx-crescent.png"
@@ -65,7 +65,7 @@ var CRITICAL = [
   "/",
   "/index.html",
   "/logo.png",
-  "/assets/js/site.js?v=48"
+  "/assets/js/site.js?v=49"
 ];
 self.addEventListener("install", function (e) {
   e.waitUntil(
