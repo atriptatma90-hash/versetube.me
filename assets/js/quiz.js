@@ -1,4 +1,4 @@
-/* Quiz page boot: shared chrome + nav active state. Quiz logic lives in tools.js. */
+/* Quiz page boot: shared chrome + nav active state. Quiz logic lives in quiz-game.js. */
 (function () {
   "use strict";
   document.addEventListener("DOMContentLoaded", function () {
